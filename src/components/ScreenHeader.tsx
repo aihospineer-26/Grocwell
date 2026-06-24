@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, spacing, typography } from '../theme';
+import { useTheme } from '../state/ThemeContext';
+import { ColorPalette, spacing } from '../theme';
 
 type ScreenHeaderProps = {
   title: string;
@@ -8,6 +9,9 @@ type ScreenHeaderProps = {
 };
 
 export function ScreenHeader({ title, onBack }: ScreenHeaderProps) {
+  const { colors, typography } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   return (
     <View style={styles.header}>
       <Pressable onPress={onBack} hitSlop={8}>
@@ -18,16 +22,18 @@ export function ScreenHeader({ title, onBack }: ScreenHeaderProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  header: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.md,
-    gap: spacing.xs,
-  },
-  back: {
-    color: colors.primary,
-    fontWeight: '600',
-    marginBottom: spacing.xs,
-  },
-});
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
+    header: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.md,
+      gap: spacing.xs,
+    },
+    back: {
+      color: colors.primary,
+      fontWeight: '600',
+      marginBottom: spacing.xs,
+    },
+  });
+}

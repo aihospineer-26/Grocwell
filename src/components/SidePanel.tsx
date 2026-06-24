@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import {
   Animated,
   Modal,
@@ -10,7 +10,8 @@ import {
 } from 'react-native';
 import { navigate, NoParamScreen } from '../navigation/navigationRef';
 import { useSidePanel } from '../state/SidePanelContext';
-import { colors, radius, spacing, typography } from '../theme';
+import { useTheme } from '../state/ThemeContext';
+import { ColorPalette, radius, spacing } from '../theme';
 
 const menuItems: { id: string; label: string; emoji: string; screen: NoParamScreen }[] = [
   { id: 'profile', label: 'Profile', emoji: '🙍', screen: 'Profile' },
@@ -22,6 +23,8 @@ const menuItems: { id: string; label: string; emoji: string; screen: NoParamScre
 export function SidePanel() {
   const { isOpen, close } = useSidePanel();
   const { width } = useWindowDimensions();
+  const { colors, typography } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const panelWidth = Math.min(300, width * 0.78);
   const translateX = useRef(new Animated.Value(panelWidth)).current;
 
@@ -60,37 +63,39 @@ export function SidePanel() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0,0,0,0.3)',
-  },
-  panel: {
-    position: 'absolute',
-    right: 0,
-    top: 0,
-    bottom: 0,
-    backgroundColor: colors.surface,
-    paddingTop: spacing.xxl,
-    paddingHorizontal: spacing.lg,
-    gap: spacing.sm,
-  },
-  title: {
-    marginBottom: spacing.md,
-  },
-  item: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    borderRadius: radius.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  emoji: {
-    fontSize: 20,
-  },
-});
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
+    root: {
+      flex: 1,
+    },
+    backdrop: {
+      ...StyleSheet.absoluteFill,
+      backgroundColor: 'rgba(0,0,0,0.3)',
+    },
+    panel: {
+      position: 'absolute',
+      right: 0,
+      top: 0,
+      bottom: 0,
+      backgroundColor: colors.surface,
+      paddingTop: spacing.xxl,
+      paddingHorizontal: spacing.lg,
+      gap: spacing.sm,
+    },
+    title: {
+      marginBottom: spacing.md,
+    },
+    item: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      paddingVertical: spacing.md,
+      borderRadius: radius.md,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    emoji: {
+      fontSize: 20,
+    },
+  });
+}

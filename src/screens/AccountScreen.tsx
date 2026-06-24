@@ -1,13 +1,14 @@
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppHeader } from '../components/AppHeader';
 import { Card } from '../components/Card';
 import { MainTabParamList, RootStackParamList } from '../navigation/types';
-import { colors, spacing, typography } from '../theme';
+import { useTheme } from '../state/ThemeContext';
+import { ColorPalette, spacing } from '../theme';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'Account'>,
@@ -15,6 +16,9 @@ type Props = CompositeScreenProps<
 >;
 
 export function AccountScreen({ navigation }: Props) {
+  const { colors, typography } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const menuItems = [
     { id: 'profile', label: 'Profile', emoji: '🙍', onPress: () => navigation.navigate('Profile') },
     { id: 'orders', label: 'My Orders', emoji: '📦', onPress: () => navigation.navigate('Orders') },
@@ -41,26 +45,28 @@ export function AccountScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xl,
-    gap: spacing.md,
-  },
-  note: {
-    color: colors.textMuted,
-    marginBottom: spacing.sm,
-  },
-  menuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  emoji: {
-    fontSize: 22,
-  },
-});
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    content: {
+      paddingHorizontal: spacing.lg,
+      paddingBottom: spacing.xl,
+      gap: spacing.md,
+    },
+    note: {
+      color: colors.textMuted,
+      marginBottom: spacing.sm,
+    },
+    menuItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+    },
+    emoji: {
+      fontSize: 22,
+    },
+  });
+}

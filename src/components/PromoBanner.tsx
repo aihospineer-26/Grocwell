@@ -1,10 +1,13 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { banners } from '../data/banners';
-import { colors, radius, spacing, typography } from '../theme';
+import { useTheme } from '../state/ThemeContext';
+import { ColorPalette, radius, spacing } from '../theme';
 
 export function PromoBanner() {
   const { width } = useWindowDimensions();
+  const { colors, typography } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const cardWidth = Math.min(280, width - spacing.lg * 2 - 40);
 
   return (
@@ -27,18 +30,20 @@ export function PromoBanner() {
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    gap: spacing.md,
-  },
-  card: {
-    height: 90,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    justifyContent: 'center',
-    gap: spacing.xs,
-  },
-  subtitle: {
-    color: colors.textMuted,
-  },
-});
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
+    row: {
+      gap: spacing.md,
+    },
+    card: {
+      height: 90,
+      borderRadius: radius.lg,
+      padding: spacing.lg,
+      justifyContent: 'center',
+      gap: spacing.xs,
+    },
+    subtitle: {
+      color: colors.textMuted,
+    },
+  });
+}

@@ -1,11 +1,12 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Card } from '../components/Card';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { RootStackParamList } from '../navigation/types';
-import { colors, spacing, typography } from '../theme';
+import { useTheme } from '../state/ThemeContext';
+import { ColorPalette, spacing } from '../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Payments'>;
 
@@ -16,6 +17,9 @@ const methods = [
 ];
 
 export function PaymentsScreen({ navigation }: Props) {
+  const { colors, typography } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScreenHeader title="Payment Methods" onBack={() => navigation.goBack()} />
@@ -35,25 +39,27 @@ export function PaymentsScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xl,
-    gap: spacing.md,
-  },
-  card: {
-    gap: 2,
-  },
-  emoji: {
-    fontSize: 22,
-    marginBottom: spacing.xs,
-  },
-  note: {
-    textAlign: 'center',
-    marginTop: spacing.md,
-  },
-});
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    content: {
+      paddingHorizontal: spacing.lg,
+      paddingBottom: spacing.xl,
+      gap: spacing.md,
+    },
+    card: {
+      gap: 2,
+    },
+    emoji: {
+      fontSize: 22,
+      marginBottom: spacing.xs,
+    },
+    note: {
+      textAlign: 'center',
+      marginTop: spacing.md,
+    },
+  });
+}

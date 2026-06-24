@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useCart } from '../state/CartContext';
-import { colors, radius, spacing, typography } from '../theme';
+import { useTheme } from '../state/ThemeContext';
+import { ColorPalette, radius, spacing } from '../theme';
 import { Badge } from './Badge';
 import { Card } from './Card';
 
@@ -17,6 +18,8 @@ type ProductCardProps = {
 
 export function ProductCard({ productId, image, name, unit, price, mrp, onPress }: ProductCardProps) {
   const { getQuantity, increment, decrement } = useCart();
+  const { colors, typography } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const quantity = getQuantity(productId);
   const discount = mrp && mrp > price ? Math.round(((mrp - price) / mrp) * 100) : null;
 
@@ -61,70 +64,72 @@ export function ProductCard({ productId, image, name, unit, price, mrp, onPress 
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    flex: 1,
-  },
-  imageArea: {
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radius.md,
-    height: 90,
-    overflow: 'hidden',
-    marginBottom: spacing.sm,
-  },
-  image: {
-    width: '100%',
-    height: '100%',
-  },
-  badgeWrap: {
-    position: 'absolute',
-    top: spacing.md,
-    left: spacing.md,
-  },
-  bottomRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: spacing.sm,
-  },
-  mrp: {
-    fontSize: 12,
-    color: colors.textMuted,
-    textDecorationLine: 'line-through',
-  },
-  addButton: {
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: radius.sm,
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.md,
-    backgroundColor: colors.surface,
-  },
-  addButtonText: {
-    color: colors.primary,
-    fontWeight: '700',
-    fontSize: 12,
-  },
-  stepper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.primary,
-    borderRadius: radius.sm,
-  },
-  stepperButton: {
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.sm,
-  },
-  stepperButtonText: {
-    color: colors.textOnPrimary,
-    fontWeight: '700',
-    fontSize: 14,
-  },
-  stepperValue: {
-    color: colors.textOnPrimary,
-    fontWeight: '700',
-    fontSize: 13,
-    minWidth: 18,
-    textAlign: 'center',
-  },
-});
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
+    card: {
+      flex: 1,
+    },
+    imageArea: {
+      backgroundColor: colors.surfaceMuted,
+      borderRadius: radius.md,
+      height: 90,
+      overflow: 'hidden',
+      marginBottom: spacing.sm,
+    },
+    image: {
+      width: '100%',
+      height: '100%',
+    },
+    badgeWrap: {
+      position: 'absolute',
+      top: spacing.md,
+      left: spacing.md,
+    },
+    bottomRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: spacing.sm,
+    },
+    mrp: {
+      fontSize: 12,
+      color: colors.textMuted,
+      textDecorationLine: 'line-through',
+    },
+    addButton: {
+      borderWidth: 1,
+      borderColor: colors.primary,
+      borderRadius: radius.sm,
+      paddingVertical: spacing.xs,
+      paddingHorizontal: spacing.md,
+      backgroundColor: colors.surface,
+    },
+    addButtonText: {
+      color: colors.primary,
+      fontWeight: '700',
+      fontSize: 12,
+    },
+    stepper: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.primary,
+      borderRadius: radius.sm,
+    },
+    stepperButton: {
+      paddingVertical: spacing.xs,
+      paddingHorizontal: spacing.sm,
+    },
+    stepperButtonText: {
+      color: colors.textOnPrimary,
+      fontWeight: '700',
+      fontSize: 14,
+    },
+    stepperValue: {
+      color: colors.textOnPrimary,
+      fontWeight: '700',
+      fontSize: 13,
+      minWidth: 18,
+      textAlign: 'center',
+    },
+  });
+}

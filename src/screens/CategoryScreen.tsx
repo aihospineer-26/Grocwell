@@ -6,7 +6,8 @@ import { CartSummaryBar } from '../components/CartSummaryBar';
 import { ProductCard } from '../components/ProductCard';
 import { products } from '../data/products';
 import { RootStackParamList } from '../navigation/types';
-import { colors, radius, spacing, typography } from '../theme';
+import { useTheme } from '../state/ThemeContext';
+import { ColorPalette, radius, spacing } from '../theme';
 import { useGridColumns } from '../theme/responsive';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Category'>;
@@ -23,6 +24,8 @@ export function CategoryScreen({ route, navigation }: Props) {
   const { categoryId, categoryName } = route.params;
   const columns = useGridColumns();
   const [sort, setSort] = useState<SortOption>('default');
+  const { colors, typography } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const filtered = useMemo(() => {
     const items = products.filter((p) => p.categoryId === categoryId);
@@ -82,58 +85,60 @@ export function CategoryScreen({ route, navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  header: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.md,
-    gap: spacing.xs,
-  },
-  back: {
-    color: colors.primary,
-    fontWeight: '600',
-    marginBottom: spacing.xs,
-  },
-  sortRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
-  },
-  sortChip: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.full,
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.md,
-    backgroundColor: colors.surface,
-  },
-  sortChipActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  sortChipText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.textMuted,
-  },
-  sortChipTextActive: {
-    color: colors.textOnPrimary,
-  },
-  listContent: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xxl * 2,
-  },
-  row: {
-    gap: spacing.md,
-    marginBottom: spacing.md,
-  },
-  empty: {
-    marginTop: spacing.xl,
-    textAlign: 'center',
-  },
-});
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    header: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.md,
+      gap: spacing.xs,
+    },
+    back: {
+      color: colors.primary,
+      fontWeight: '600',
+      marginBottom: spacing.xs,
+    },
+    sortRow: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+      paddingHorizontal: spacing.lg,
+      paddingBottom: spacing.md,
+    },
+    sortChip: {
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.full,
+      paddingVertical: spacing.xs,
+      paddingHorizontal: spacing.md,
+      backgroundColor: colors.surface,
+    },
+    sortChipActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    sortChipText: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: colors.textMuted,
+    },
+    sortChipTextActive: {
+      color: colors.textOnPrimary,
+    },
+    listContent: {
+      paddingHorizontal: spacing.lg,
+      paddingBottom: spacing.xxl * 2,
+    },
+    row: {
+      gap: spacing.md,
+      marginBottom: spacing.md,
+    },
+    empty: {
+      marginTop: spacing.xl,
+      textAlign: 'center',
+    },
+  });
+}

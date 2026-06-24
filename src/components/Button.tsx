@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, ViewStyle } from 'react-native';
-import { colors, radius, spacing, typography } from '../theme';
+import { useTheme } from '../state/ThemeContext';
+import { ColorPalette, radius, spacing } from '../theme';
 
 type ButtonVariant = 'primary' | 'outline';
 
@@ -12,6 +13,8 @@ type ButtonProps = {
 };
 
 export function Button({ label, onPress, variant = 'primary', style }: ButtonProps) {
+  const { colors, typography } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const isOutline = variant === 'outline';
   return (
     <Pressable
@@ -30,29 +33,31 @@ export function Button({ label, onPress, variant = 'primary', style }: ButtonPro
   );
 }
 
-const styles = StyleSheet.create({
-  base: {
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primary: {
-    backgroundColor: colors.primary,
-  },
-  outline: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.primary,
-  },
-  pressed: {
-    opacity: 0.8,
-  },
-  primaryText: {
-    color: colors.textOnPrimary,
-  },
-  outlineText: {
-    color: colors.primary,
-  },
-});
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
+    base: {
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.lg,
+      borderRadius: radius.md,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    primary: {
+      backgroundColor: colors.primary,
+    },
+    outline: {
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.primary,
+    },
+    pressed: {
+      opacity: 0.8,
+    },
+    primaryText: {
+      color: colors.textOnPrimary,
+    },
+    outlineText: {
+      color: colors.primary,
+    },
+  });
+}

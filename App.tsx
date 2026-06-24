@@ -1,5 +1,5 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { NavigationContainer } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { Text } from 'react-native';
@@ -23,7 +23,7 @@ import { SettingsScreen } from './src/screens/SettingsScreen';
 import { CartProvider, useCart } from './src/state/CartContext';
 import { LocationProvider } from './src/state/LocationContext';
 import { SidePanelProvider } from './src/state/SidePanelContext';
-import { colors } from './src/theme';
+import { ThemeProvider, useTheme } from './src/state/ThemeContext';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -45,12 +45,14 @@ function CartTabIcon({ focused }: { focused: boolean }) {
 }
 
 function MainTabs() {
+  const { colors } = useTheme();
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
+        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
       }}
     >
       <Tab.Screen
@@ -82,32 +84,53 @@ function MainTabs() {
   );
 }
 
+function AppContent() {
+  const { colors, isDark } = useTheme();
+  const navigationTheme = {
+    ...(isDark ? DarkTheme : DefaultTheme),
+    colors: {
+      ...(isDark ? DarkTheme.colors : DefaultTheme.colors),
+      background: colors.background,
+      card: colors.surface,
+      border: colors.border,
+      text: colors.text,
+      primary: colors.primary,
+    },
+  };
+
+  return (
+    <CartProvider>
+      <LocationProvider>
+        <SidePanelProvider>
+          <NavigationContainer ref={navigationRef} theme={navigationTheme}>
+            <Stack.Navigator screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="MainTabs" component={MainTabs} />
+              <Stack.Screen name="Category" component={CategoryScreen} />
+              <Stack.Screen name="ProductDetail" component={ProductDetailScreen} />
+              <Stack.Screen name="OrderConfirmation" component={OrderConfirmationScreen} />
+              <Stack.Screen name="Profile" component={ProfileScreen} />
+              <Stack.Screen name="Settings" component={SettingsScreen} />
+              <Stack.Screen name="CustomerSupport" component={CustomerSupportScreen} />
+              <Stack.Screen name="Faq" component={FaqScreen} />
+              <Stack.Screen name="Orders" component={OrdersScreen} />
+              <Stack.Screen name="Addresses" component={AddressesScreen} />
+              <Stack.Screen name="Payments" component={PaymentsScreen} />
+            </Stack.Navigator>
+          </NavigationContainer>
+          <SidePanel />
+        </SidePanelProvider>
+      </LocationProvider>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+    </CartProvider>
+  );
+}
+
 export default function App() {
   return (
     <SafeAreaProvider>
-      <CartProvider>
-        <LocationProvider>
-          <SidePanelProvider>
-            <NavigationContainer ref={navigationRef}>
-              <Stack.Navigator screenOptions={{ headerShown: false }}>
-                <Stack.Screen name="MainTabs" component={MainTabs} />
-                <Stack.Screen name="Category" component={CategoryScreen} />
-                <Stack.Screen name="ProductDetail" component={ProductDetailScreen} />
-                <Stack.Screen name="OrderConfirmation" component={OrderConfirmationScreen} />
-                <Stack.Screen name="Profile" component={ProfileScreen} />
-                <Stack.Screen name="Settings" component={SettingsScreen} />
-                <Stack.Screen name="CustomerSupport" component={CustomerSupportScreen} />
-                <Stack.Screen name="Faq" component={FaqScreen} />
-                <Stack.Screen name="Orders" component={OrdersScreen} />
-                <Stack.Screen name="Addresses" component={AddressesScreen} />
-                <Stack.Screen name="Payments" component={PaymentsScreen} />
-              </Stack.Navigator>
-            </NavigationContainer>
-            <SidePanel />
-          </SidePanelProvider>
-        </LocationProvider>
-      </CartProvider>
-      <StatusBar style="dark" />
+      <ThemeProvider>
+        <AppContent />
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

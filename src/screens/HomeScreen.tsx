@@ -19,7 +19,8 @@ import { PromoBanner } from '../components/PromoBanner';
 import { categories } from '../data/categories';
 import { products } from '../data/products';
 import { MainTabParamList, RootStackParamList } from '../navigation/types';
-import { colors, radius, spacing, typography } from '../theme';
+import { useTheme } from '../state/ThemeContext';
+import { ColorPalette, radius, spacing } from '../theme';
 import { useGridColumns } from '../theme/responsive';
 
 type Props = CompositeScreenProps<
@@ -30,6 +31,8 @@ type Props = CompositeScreenProps<
 export function HomeScreen({ navigation }: Props) {
   const columns = useGridColumns();
   const [search, setSearch] = useState('');
+  const { colors, typography } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -112,41 +115,43 @@ export function HomeScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  listContent: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xl,
-  },
-  searchBar: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    fontSize: 14,
-    color: colors.text,
-  },
-  bannerWrap: {
-    marginTop: spacing.lg,
-  },
-  sectionTitle: {
-    marginTop: spacing.lg,
-    marginBottom: spacing.sm,
-  },
-  categoryRow: {
-    gap: spacing.md,
-  },
-  row: {
-    gap: spacing.md,
-    marginBottom: spacing.md,
-  },
-  empty: {
-    marginTop: spacing.xl,
-    textAlign: 'center',
-  },
-});
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    listContent: {
+      paddingHorizontal: spacing.lg,
+      paddingBottom: spacing.xl,
+    },
+    searchBar: {
+      backgroundColor: colors.surface,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      fontSize: 14,
+      color: colors.text,
+    },
+    bannerWrap: {
+      marginTop: spacing.lg,
+    },
+    sectionTitle: {
+      marginTop: spacing.lg,
+      marginBottom: spacing.sm,
+    },
+    categoryRow: {
+      gap: spacing.md,
+    },
+    row: {
+      gap: spacing.md,
+      marginBottom: spacing.md,
+    },
+    empty: {
+      marginTop: spacing.xl,
+      textAlign: 'center',
+    },
+  });
+}

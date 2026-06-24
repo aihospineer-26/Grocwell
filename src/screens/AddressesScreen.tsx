@@ -1,5 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Badge } from '../components/Badge';
@@ -8,12 +8,15 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { addresses } from '../data/addresses';
 import { RootStackParamList } from '../navigation/types';
 import { useLocation } from '../state/LocationContext';
-import { colors, spacing, typography } from '../theme';
+import { useTheme } from '../state/ThemeContext';
+import { ColorPalette, spacing } from '../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Addresses'>;
 
 export function AddressesScreen({ navigation }: Props) {
   const { address, setAddress } = useLocation();
+  const { colors, typography } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -33,17 +36,19 @@ export function AddressesScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xl,
-    gap: spacing.md,
-  },
-  card: {
-    gap: spacing.xs,
-  },
-});
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    content: {
+      paddingHorizontal: spacing.lg,
+      paddingBottom: spacing.xl,
+      gap: spacing.md,
+    },
+    card: {
+      gap: spacing.xs,
+    },
+  });
+}

@@ -1,11 +1,12 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Card } from '../components/Card';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { RootStackParamList } from '../navigation/types';
-import { colors, spacing, typography } from '../theme';
+import { useTheme } from '../state/ThemeContext';
+import { ColorPalette, spacing } from '../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Profile'>;
 
@@ -16,6 +17,9 @@ const fields = [
 ];
 
 export function ProfileScreen({ navigation }: Props) {
+  const { colors, typography } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScreenHeader title="Profile" onBack={() => navigation.goBack()} />
@@ -37,28 +41,30 @@ export function ProfileScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xl,
-    gap: spacing.md,
-  },
-  avatarWrap: {
-    alignItems: 'center',
-    marginBottom: spacing.sm,
-  },
-  avatarEmoji: {
-    fontSize: 56,
-  },
-  row: {
-    gap: 4,
-  },
-  note: {
-    textAlign: 'center',
-    marginTop: spacing.md,
-  },
-});
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    content: {
+      paddingHorizontal: spacing.lg,
+      paddingBottom: spacing.xl,
+      gap: spacing.md,
+    },
+    avatarWrap: {
+      alignItems: 'center',
+      marginBottom: spacing.sm,
+    },
+    avatarEmoji: {
+      fontSize: 56,
+    },
+    row: {
+      gap: 4,
+    },
+    note: {
+      textAlign: 'center',
+      marginTop: spacing.md,
+    },
+  });
+}

@@ -1,18 +1,21 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../components/Button';
 import { products } from '../data/products';
 import { RootStackParamList } from '../navigation/types';
 import { useCart } from '../state/CartContext';
-import { colors, radius, spacing, typography } from '../theme';
+import { useTheme } from '../state/ThemeContext';
+import { ColorPalette, radius, spacing } from '../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ProductDetail'>;
 
 export function ProductDetailScreen({ route, navigation }: Props) {
   const product = products.find((p) => p.id === route.params.productId);
   const { getQuantity, increment, decrement } = useCart();
+  const { colors, typography } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   if (!product) return null;
 
@@ -66,97 +69,99 @@ export function ProductDetailScreen({ route, navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    paddingBottom: spacing.xl,
-  },
-  imageWrap: {
-    backgroundColor: colors.surfaceMuted,
-    height: 260,
-  },
-  image: {
-    width: '100%',
-    height: '100%',
-  },
-  backButton: {
-    position: 'absolute',
-    top: spacing.sm,
-    left: spacing.lg,
-    width: 36,
-    height: 36,
-    borderRadius: radius.full,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backIcon: {
-    fontSize: 18,
-    color: colors.text,
-  },
-  info: {
-    padding: spacing.lg,
-    gap: spacing.xs,
-  },
-  discountBadge: {
-    backgroundColor: colors.accentLight,
-    borderRadius: radius.full,
-    paddingVertical: spacing.xs / 2,
-    paddingHorizontal: spacing.sm,
-    alignSelf: 'flex-start',
-    marginBottom: spacing.xs,
-  },
-  discountText: {
-    color: colors.accent,
-    fontWeight: '700',
-    fontSize: 11,
-  },
-  priceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginTop: spacing.xs,
-  },
-  mrp: {
-    fontSize: 14,
-    color: colors.textMuted,
-    textDecorationLine: 'line-through',
-  },
-  description: {
-    marginTop: spacing.md,
-    color: colors.textMuted,
-    lineHeight: 20,
-  },
-  footer: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  stepper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.lg,
-  },
-  stepperButton: {
-    paddingHorizontal: spacing.md,
-  },
-  stepperButtonText: {
-    color: colors.textOnPrimary,
-    fontWeight: '700',
-    fontSize: 18,
-  },
-  stepperValue: {
-    color: colors.textOnPrimary,
-    fontWeight: '700',
-    fontSize: 14,
-  },
-});
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    content: {
+      paddingBottom: spacing.xl,
+    },
+    imageWrap: {
+      backgroundColor: colors.surfaceMuted,
+      height: 260,
+    },
+    image: {
+      width: '100%',
+      height: '100%',
+    },
+    backButton: {
+      position: 'absolute',
+      top: spacing.sm,
+      left: spacing.lg,
+      width: 36,
+      height: 36,
+      borderRadius: radius.full,
+      backgroundColor: colors.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    backIcon: {
+      fontSize: 18,
+      color: colors.text,
+    },
+    info: {
+      padding: spacing.lg,
+      gap: spacing.xs,
+    },
+    discountBadge: {
+      backgroundColor: colors.accentLight,
+      borderRadius: radius.full,
+      paddingVertical: spacing.xs / 2,
+      paddingHorizontal: spacing.sm,
+      alignSelf: 'flex-start',
+      marginBottom: spacing.xs,
+    },
+    discountText: {
+      color: colors.accent,
+      fontWeight: '700',
+      fontSize: 11,
+    },
+    priceRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      marginTop: spacing.xs,
+    },
+    mrp: {
+      fontSize: 14,
+      color: colors.textMuted,
+      textDecorationLine: 'line-through',
+    },
+    description: {
+      marginTop: spacing.md,
+      color: colors.textMuted,
+      lineHeight: 20,
+    },
+    footer: {
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      backgroundColor: colors.surface,
+    },
+    stepper: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      backgroundColor: colors.primary,
+      borderRadius: radius.md,
+      paddingVertical: spacing.sm,
+      paddingHorizontal: spacing.lg,
+    },
+    stepperButton: {
+      paddingHorizontal: spacing.md,
+    },
+    stepperButtonText: {
+      color: colors.textOnPrimary,
+      fontWeight: '700',
+      fontSize: 18,
+    },
+    stepperValue: {
+      color: colors.textOnPrimary,
+      fontWeight: '700',
+      fontSize: 14,
+    },
+  });
+}
