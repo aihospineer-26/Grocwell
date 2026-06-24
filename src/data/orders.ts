@@ -1,0 +1,13 @@
+export type Order = {
+  id: string;
+  date: string;
+  itemCount: number;
+  total: number;
+  status: 'Delivered' | 'Cancelled';
+};
+
+export const orders: Order[] = [
+  { id: 'ORD1042', date: '20 Jun 2026', itemCount: 5, total: 312, status: 'Delivered' },
+  { id: 'ORD1031', date: '14 Jun 2026', itemCount: 2, total: 98, status: 'Delivered' },
+  { id: 'ORD1019', date: '02 Jun 2026', itemCount: 7, total: 540, status: 'Cancelled' },
+];

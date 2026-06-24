@@ -1,0 +1,152 @@
+import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import { CompositeScreenProps } from '@react-navigation/native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import React, { useMemo, useState } from 'react';
+import {
+  FlatList,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { AppHeader } from '../components/AppHeader';
+import { CartSummaryBar } from '../components/CartSummaryBar';
+import { CategoryItem } from '../components/CategoryItem';
+import { ProductCard } from '../components/ProductCard';
+import { PromoBanner } from '../components/PromoBanner';
+import { categories } from '../data/categories';
+import { products } from '../data/products';
+import { MainTabParamList, RootStackParamList } from '../navigation/types';
+import { colors, radius, spacing, typography } from '../theme';
+import { useGridColumns } from '../theme/responsive';
+
+type Props = CompositeScreenProps<
+  BottomTabScreenProps<MainTabParamList, 'Home'>,
+  NativeStackScreenProps<RootStackParamList>
+>;
+
+export function HomeScreen({ navigation }: Props) {
+  const columns = useGridColumns();
+  const [search, setSearch] = useState('');
+
+  const filteredProducts = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return products;
+    return products.filter((product) => product.name.toLowerCase().includes(query));
+  }, [search]);
+
+  return (
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <FlatList
+        key={columns}
+        data={filteredProducts}
+        keyExtractor={(item) => item.id}
+        numColumns={columns}
+        columnWrapperStyle={styles.row}
+        contentContainerStyle={styles.listContent}
+        ListHeaderComponent={
+          <>
+            <AppHeader />
+
+            <TextInput
+              style={styles.searchBar}
+              placeholder="Search for fruits, vegetables..."
+              placeholderTextColor={colors.textMuted}
+              value={search}
+              onChangeText={setSearch}
+            />
+
+            {!search ? (
+              <>
+                <View style={styles.bannerWrap}>
+                  <PromoBanner />
+                </View>
+
+                <Text style={[typography.subheading, styles.sectionTitle]}>Categories</Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.categoryRow}
+                >
+                  {categories.map((category) => (
+                    <CategoryItem
+                      key={category.id}
+                      image={category.image}
+                      name={category.name}
+                      onPress={() =>
+                        navigation.navigate('Category', {
+                          categoryId: category.id,
+                          categoryName: category.name,
+                        })
+                      }
+                    />
+                  ))}
+                </ScrollView>
+              </>
+            ) : null}
+
+            <Text style={[typography.subheading, styles.sectionTitle]}>
+              {search ? `Results for "${search}"` : 'Popular Picks'}
+            </Text>
+          </>
+        }
+        ListEmptyComponent={
+          <Text style={[typography.body, styles.empty]}>No products match your search.</Text>
+        }
+        renderItem={({ item }) => (
+          <ProductCard
+            productId={item.id}
+            image={item.image}
+            name={item.name}
+            unit={item.unit}
+            price={item.price}
+            mrp={item.mrp}
+            onPress={() => navigation.navigate('ProductDetail', { productId: item.id })}
+          />
+        )}
+      />
+      <CartSummaryBar onPress={() => navigation.navigate('Cart')} />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  listContent: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.xl,
+  },
+  searchBar: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    fontSize: 14,
+    color: colors.text,
+  },
+  bannerWrap: {
+    marginTop: spacing.lg,
+  },
+  sectionTitle: {
+    marginTop: spacing.lg,
+    marginBottom: spacing.sm,
+  },
+  categoryRow: {
+    gap: spacing.md,
+  },
+  row: {
+    gap: spacing.md,
+    marginBottom: spacing.md,
+  },
+  empty: {
+    marginTop: spacing.xl,
+    textAlign: 'center',
+  },
+});

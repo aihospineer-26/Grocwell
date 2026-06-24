@@ -1,0 +1,125 @@
+import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import { CompositeScreenProps } from '@react-navigation/native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import React from 'react';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { AppHeader } from '../components/AppHeader';
+import { Button } from '../components/Button';
+import { Card } from '../components/Card';
+import { CartLineItem } from '../components/CartLineItem';
+import { products } from '../data/products';
+import { MainTabParamList, RootStackParamList } from '../navigation/types';
+import { useCart } from '../state/CartContext';
+import { colors, spacing, typography } from '../theme';
+
+const DELIVERY_FEE = 20;
+
+type Props = CompositeScreenProps<
+  BottomTabScreenProps<MainTabParamList, 'Cart'>,
+  NativeStackScreenProps<RootStackParamList>
+>;
+
+export function CartScreen({ navigation }: Props) {
+  const { quantities, totalItems, totalPrice, clearCart } = useCart();
+  const cartProducts = products.filter((p) => (quantities[p.id] ?? 0) > 0);
+
+  return (
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <AppHeader title="Your Cart" />
+
+      {totalItems === 0 ? (
+        <View style={styles.emptyState}>
+          <Text style={styles.emptyEmoji}>🛒</Text>
+          <Text style={typography.subheading}>Your cart is empty</Text>
+          <Text style={[typography.body, styles.emptyText]}>
+            Add some fresh groceries to get started.
+          </Text>
+        </View>
+      ) : (
+        <FlatList
+          data={cartProducts}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.listContent}
+          ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
+          renderItem={({ item }) => <CartLineItem product={item} />}
+          ListFooterComponent={
+            <Card style={styles.summaryCard}>
+              <View style={styles.summaryRow}>
+                <Text style={typography.body}>Subtotal</Text>
+                <Text style={typography.body}>₹{totalPrice}</Text>
+              </View>
+              <View style={styles.summaryRow}>
+                <Text style={typography.body}>Delivery Fee</Text>
+                <Text style={typography.body}>₹{DELIVERY_FEE}</Text>
+              </View>
+              <View style={[styles.summaryRow, styles.totalRow]}>
+                <Text style={typography.subheading}>Total</Text>
+                <Text style={typography.subheading}>₹{totalPrice + DELIVERY_FEE}</Text>
+              </View>
+            </Card>
+          }
+        />
+      )}
+
+      {totalItems > 0 ? (
+        <View style={styles.footer}>
+          <Button
+            label={`Place Order · ₹${totalPrice + DELIVERY_FEE}`}
+            onPress={() => {
+              clearCart();
+              navigation.navigate('OrderConfirmation');
+            }}
+          />
+        </View>
+      ) : null}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  listContent: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.xl,
+  },
+  summaryCard: {
+    marginTop: spacing.lg,
+    gap: spacing.sm,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  totalRow: {
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  footer: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  emptyState: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.xl,
+  },
+  emptyEmoji: {
+    fontSize: 48,
+    marginBottom: spacing.sm,
+  },
+  emptyText: {
+    textAlign: 'center',
+    color: colors.textMuted,
+  },
+});
