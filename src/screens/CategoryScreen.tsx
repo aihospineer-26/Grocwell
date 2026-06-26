@@ -4,8 +4,8 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CartSummaryBar } from '../components/CartSummaryBar';
 import { ProductCard } from '../components/ProductCard';
-import { products } from '../data/products';
 import { RootStackParamList } from '../navigation/types';
+import { useCatalog } from '../state/CatalogContext';
 import { useTheme } from '../state/ThemeContext';
 import { ColorPalette, radius, spacing } from '../theme';
 import { useGridColumns } from '../theme/responsive';
@@ -26,13 +26,14 @@ export function CategoryScreen({ route, navigation }: Props) {
   const [sort, setSort] = useState<SortOption>('default');
   const { colors, typography } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const { products } = useCatalog();
 
   const filtered = useMemo(() => {
     const items = products.filter((p) => p.categoryId === categoryId);
     if (sort === 'priceLow') return [...items].sort((a, b) => a.price - b.price);
     if (sort === 'priceHigh') return [...items].sort((a, b) => b.price - a.price);
     return items;
-  }, [categoryId, sort]);
+  }, [categoryId, sort, products]);
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -75,6 +76,7 @@ export function CategoryScreen({ route, navigation }: Props) {
             unit={item.unit}
             price={item.price}
             mrp={item.mrp}
+            stock={item.stock}
             onPress={() => navigation.navigate('ProductDetail', { productId: item.id })}
           />
         )}

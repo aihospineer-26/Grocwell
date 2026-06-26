@@ -3,16 +3,17 @@ import React, { useMemo } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../components/Button';
-import { products } from '../data/products';
 import { RootStackParamList } from '../navigation/types';
 import { useCart } from '../state/CartContext';
+import { useCatalog } from '../state/CatalogContext';
 import { useTheme } from '../state/ThemeContext';
 import { ColorPalette, radius, spacing } from '../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ProductDetail'>;
 
 export function ProductDetailScreen({ route, navigation }: Props) {
-  const product = products.find((p) => p.id === route.params.productId);
+  const { getProductById } = useCatalog();
+  const product = getProductById(route.params.productId);
   const { getQuantity, increment, decrement } = useCart();
   const { colors, typography } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -20,6 +21,7 @@ export function ProductDetailScreen({ route, navigation }: Props) {
   if (!product) return null;
 
   const quantity = getQuantity(product.id);
+  const isOutOfStock = product.stock <= 0;
   const discount = product.mrp && product.mrp > product.price
     ? Math.round(((product.mrp - product.price) / product.mrp) * 100)
     : null;
@@ -51,7 +53,9 @@ export function ProductDetailScreen({ route, navigation }: Props) {
       </ScrollView>
 
       <View style={styles.footer}>
-        {quantity === 0 ? (
+        {isOutOfStock ? (
+          <Text style={styles.outOfStock}>Out of stock</Text>
+        ) : quantity === 0 ? (
           <Button label="Add to Cart" onPress={() => increment(product.id)} />
         ) : (
           <View style={styles.stepper}>
@@ -128,6 +132,12 @@ function createStyles(colors: ColorPalette) {
       fontSize: 14,
       color: colors.textMuted,
       textDecorationLine: 'line-through',
+    },
+    outOfStock: {
+      color: colors.danger,
+      fontWeight: '700',
+      textAlign: 'center',
+      paddingVertical: spacing.sm,
     },
     description: {
       marginTop: spacing.md,

@@ -2,23 +2,20 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { RootStackParamList } from '../navigation/types';
+import { useAuth } from '../state/AuthContext';
 import { useTheme } from '../state/ThemeContext';
 import { ColorPalette, spacing } from '../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Profile'>;
 
-const fields = [
-  { label: 'Name', value: 'Guest User' },
-  { label: 'Email', value: 'guest@grocewell.app' },
-  { label: 'Phone', value: '+91 98765 43210' },
-];
-
 export function ProfileScreen({ navigation }: Props) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const { session, signOut } = useAuth();
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -27,15 +24,11 @@ export function ProfileScreen({ navigation }: Props) {
         <View style={styles.avatarWrap}>
           <Text style={styles.avatarEmoji}>🙍</Text>
         </View>
-        {fields.map((field) => (
-          <Card key={field.label} style={styles.row}>
-            <Text style={typography.caption}>{field.label}</Text>
-            <Text style={typography.subheading}>{field.value}</Text>
-          </Card>
-        ))}
-        <Text style={[typography.caption, styles.note]}>
-          Sign-in and profile editing will be available once accounts are connected.
-        </Text>
+        <Card style={styles.row}>
+          <Text style={typography.caption}>Email</Text>
+          <Text style={typography.subheading}>{session?.user.email}</Text>
+        </Card>
+        <Button label="Sign Out" variant="outline" onPress={signOut} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -61,10 +54,6 @@ function createStyles(colors: ColorPalette) {
     },
     row: {
       gap: 4,
-    },
-    note: {
-      textAlign: 'center',
-      marginTop: spacing.md,
     },
   });
 }

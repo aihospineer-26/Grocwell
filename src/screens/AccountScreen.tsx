@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppHeader } from '../components/AppHeader';
 import { Card } from '../components/Card';
 import { MainTabParamList, RootStackParamList } from '../navigation/types';
+import { useAuth } from '../state/AuthContext';
 import { useTheme } from '../state/ThemeContext';
 import { ColorPalette, spacing } from '../theme';
 
@@ -18,6 +19,7 @@ type Props = CompositeScreenProps<
 export function AccountScreen({ navigation }: Props) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const { session } = useAuth();
 
   const menuItems = [
     { id: 'profile', label: 'Profile', emoji: '🙍', onPress: () => navigation.navigate('Profile') },
@@ -31,7 +33,7 @@ export function AccountScreen({ navigation }: Props) {
     <SafeAreaView style={styles.container} edges={['top']}>
       <AppHeader title="Account" />
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={[typography.body, styles.note]}>Sign-in coming soon.</Text>
+        <Text style={[typography.body, styles.note]}>Signed in as {session?.user.email}</Text>
         {menuItems.map((item) => (
           <Pressable key={item.id} onPress={item.onPress}>
             <Card style={styles.menuItem}>

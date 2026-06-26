@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useMemo, useState } from 'react';
-import { products } from '../data/products';
+import { useCatalog } from './CatalogContext';
 
 type CartContextValue = {
   quantities: Record<string, number>;
@@ -14,6 +14,7 @@ type CartContextValue = {
 const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
+  const { getProductById } = useCatalog();
   const [quantities, setQuantities] = useState<Record<string, number>>({});
 
   const increment = (productId: string) => {
@@ -40,13 +41,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     let items = 0;
     let price = 0;
     for (const [productId, qty] of Object.entries(quantities)) {
-      const product = products.find((p) => p.id === productId);
+      const product = getProductById(productId);
       if (!product) continue;
       items += qty;
       price += product.price * qty;
     }
     return { totalItems: items, totalPrice: price };
-  }, [quantities]);
+  }, [quantities, getProductById]);
 
   return (
     <CartContext.Provider

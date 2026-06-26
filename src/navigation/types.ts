@@ -7,6 +7,9 @@ export type MainTabParamList = {
 };
 
 export type RootStackParamList = {
+  Login: undefined;
+  SignUp: undefined;
+  CheckEmail: { email: string };
   MainTabs: NavigatorScreenParams<MainTabParamList> | undefined;
   Category: { categoryId: string; categoryName: string };
   ProductDetail: { productId: string };

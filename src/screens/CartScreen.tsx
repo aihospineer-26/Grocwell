@@ -1,16 +1,17 @@
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppHeader } from '../components/AppHeader';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { CartLineItem } from '../components/CartLineItem';
-import { products } from '../data/products';
 import { MainTabParamList, RootStackParamList } from '../navigation/types';
+import { placeOrder } from '../services/orders';
 import { useCart } from '../state/CartContext';
+import { useCatalog } from '../state/CatalogContext';
 import { useTheme } from '../state/ThemeContext';
 import { ColorPalette, spacing } from '../theme';
 
@@ -23,9 +24,28 @@ type Props = CompositeScreenProps<
 
 export function CartScreen({ navigation }: Props) {
   const { quantities, totalItems, totalPrice, clearCart } = useCart();
+  const { products, refetchProducts } = useCatalog();
   const { colors, typography } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const cartProducts = products.filter((p) => (quantities[p.id] ?? 0) > 0);
+  const [isPlacingOrder, setIsPlacingOrder] = useState(false);
+  const [orderError, setOrderError] = useState<string | null>(null);
+
+  const handlePlaceOrder = async () => {
+    setOrderError(null);
+    setIsPlacingOrder(true);
+    try {
+      const items = Object.entries(quantities).map(([productId, qty]) => ({ productId, qty }));
+      await placeOrder(items);
+      await refetchProducts();
+      clearCart();
+      navigation.navigate('OrderConfirmation');
+    } catch (err) {
+      setOrderError(err instanceof Error ? err.message : 'Could not place order. Please try again.');
+    } finally {
+      setIsPlacingOrder(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -67,12 +87,10 @@ export function CartScreen({ navigation }: Props) {
 
       {totalItems > 0 ? (
         <View style={styles.footer}>
+          {orderError ? <Text style={styles.error}>{orderError}</Text> : null}
           <Button
-            label={`Place Order · ₹${totalPrice + DELIVERY_FEE}`}
-            onPress={() => {
-              clearCart();
-              navigation.navigate('OrderConfirmation');
-            }}
+            label={isPlacingOrder ? 'Placing Order...' : `Place Order · ₹${totalPrice + DELIVERY_FEE}`}
+            onPress={handlePlaceOrder}
           />
         </View>
       ) : null}
@@ -110,6 +128,12 @@ function createStyles(colors: ColorPalette) {
       borderTopWidth: 1,
       borderTopColor: colors.border,
       backgroundColor: colors.surface,
+      gap: spacing.sm,
+    },
+    error: {
+      color: colors.danger,
+      fontSize: 13,
+      textAlign: 'center',
     },
     emptyState: {
       flex: 1,

@@ -3,6 +3,7 @@ import { CompositeScreenProps } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   ScrollView,
   StyleSheet,
@@ -16,9 +17,8 @@ import { CartSummaryBar } from '../components/CartSummaryBar';
 import { CategoryItem } from '../components/CategoryItem';
 import { ProductCard } from '../components/ProductCard';
 import { PromoBanner } from '../components/PromoBanner';
-import { categories } from '../data/categories';
-import { products } from '../data/products';
 import { MainTabParamList, RootStackParamList } from '../navigation/types';
+import { useCatalog } from '../state/CatalogContext';
 import { useTheme } from '../state/ThemeContext';
 import { ColorPalette, radius, spacing } from '../theme';
 import { useGridColumns } from '../theme/responsive';
@@ -33,12 +33,29 @@ export function HomeScreen({ navigation }: Props) {
   const [search, setSearch] = useState('');
   const { colors, typography } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const { products, categories, isLoading, error } = useCatalog();
 
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) return products;
     return products.filter((product) => product.name.toLowerCase().includes(query));
-  }, [search]);
+  }, [search, products]);
+
+  if (isLoading) {
+    return (
+      <SafeAreaView style={[styles.container, styles.centered]} edges={['top']}>
+        <ActivityIndicator color={colors.primary} />
+      </SafeAreaView>
+    );
+  }
+
+  if (error) {
+    return (
+      <SafeAreaView style={[styles.container, styles.centered]} edges={['top']}>
+        <Text style={typography.body}>Couldn't load products. Please try again later.</Text>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -106,6 +123,7 @@ export function HomeScreen({ navigation }: Props) {
             unit={item.unit}
             price={item.price}
             mrp={item.mrp}
+            stock={item.stock}
             onPress={() => navigation.navigate('ProductDetail', { productId: item.id })}
           />
         )}
@@ -120,6 +138,10 @@ function createStyles(colors: ColorPalette) {
     container: {
       flex: 1,
       backgroundColor: colors.background,
+    },
+    centered: {
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     listContent: {
       paddingHorizontal: spacing.lg,

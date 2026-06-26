@@ -13,15 +13,17 @@ type ProductCardProps = {
   unit: string;
   price: number;
   mrp?: number;
+  stock?: number;
   onPress?: () => void;
 };
 
-export function ProductCard({ productId, image, name, unit, price, mrp, onPress }: ProductCardProps) {
+export function ProductCard({ productId, image, name, unit, price, mrp, stock, onPress }: ProductCardProps) {
   const { getQuantity, increment, decrement } = useCart();
   const { colors, typography } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const quantity = getQuantity(productId);
   const discount = mrp && mrp > price ? Math.round(((mrp - price) / mrp) * 100) : null;
+  const isOutOfStock = stock !== undefined && stock <= 0;
 
   return (
     <Card style={styles.card}>
@@ -44,7 +46,9 @@ export function ProductCard({ productId, image, name, unit, price, mrp, onPress 
           <Text style={typography.price}>₹{price}</Text>
           {mrp ? <Text style={styles.mrp}>₹{mrp}</Text> : null}
         </View>
-        {quantity === 0 ? (
+        {isOutOfStock ? (
+          <Text style={styles.outOfStock}>Out of stock</Text>
+        ) : quantity === 0 ? (
           <Pressable style={styles.addButton} onPress={() => increment(productId)}>
             <Text style={styles.addButtonText}>ADD</Text>
           </Pressable>
@@ -107,6 +111,11 @@ function createStyles(colors: ColorPalette) {
     addButtonText: {
       color: colors.primary,
       fontWeight: '700',
+      fontSize: 12,
+    },
+    outOfStock: {
+      color: colors.danger,
+      fontWeight: '600',
       fontSize: 12,
     },
     stepper: {
