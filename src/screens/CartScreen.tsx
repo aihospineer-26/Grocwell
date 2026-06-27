@@ -2,7 +2,7 @@ import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppHeader } from '../components/AppHeader';
 import { Button } from '../components/Button';
@@ -12,6 +12,7 @@ import { MainTabParamList, RootStackParamList } from '../navigation/types';
 import { placeOrder } from '../services/orders';
 import { useCart } from '../state/CartContext';
 import { useCatalog } from '../state/CatalogContext';
+import { useLocation } from '../state/LocationContext';
 import { useTheme } from '../state/ThemeContext';
 import { ColorPalette, spacing } from '../theme';
 
@@ -25,13 +26,19 @@ type Props = CompositeScreenProps<
 export function CartScreen({ navigation }: Props) {
   const { quantities, totalItems, totalPrice, clearCart } = useCart();
   const { products, refetchProducts } = useCatalog();
+  const { address } = useLocation();
   const { colors, typography } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const cartProducts = products.filter((p) => (quantities[p.id] ?? 0) > 0);
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
+  const hasAddress = address.id !== '';
 
   const handlePlaceOrder = async () => {
+    if (!hasAddress) {
+      setOrderError('Please add a delivery address before placing an order.');
+      return;
+    }
     setOrderError(null);
     setIsPlacingOrder(true);
     try {
@@ -66,6 +73,20 @@ export function CartScreen({ navigation }: Props) {
           contentContainerStyle={styles.listContent}
           ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
           renderItem={({ item }) => <CartLineItem product={item} />}
+          ListHeaderComponent={
+            <Card style={styles.addressCard}>
+              <View>
+                <Text style={typography.caption}>Deliver to</Text>
+                <Text style={typography.subheading}>
+                  {hasAddress ? address.label : 'No address selected'}
+                </Text>
+                {hasAddress ? <Text style={typography.caption}>{address.line1}</Text> : null}
+              </View>
+              <Pressable onPress={() => navigation.navigate('Addresses')}>
+                <Text style={styles.changeText}>Change</Text>
+              </Pressable>
+            </Card>
+          }
           ListFooterComponent={
             <Card style={styles.summaryCard}>
               <View style={styles.summaryRow}>
@@ -107,6 +128,17 @@ function createStyles(colors: ColorPalette) {
     listContent: {
       paddingHorizontal: spacing.lg,
       paddingBottom: spacing.xl,
+    },
+    addressCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: spacing.md,
+    },
+    changeText: {
+      color: colors.primary,
+      fontWeight: '700',
+      fontSize: 13,
     },
     summaryCard: {
       marginTop: spacing.lg,

@@ -1,18 +1,98 @@
-import React, { createContext, useContext, useState } from 'react';
-import { Address, addresses } from '../data/addresses';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { Address } from '../data/addresses';
+import { deleteAddress, fetchAddresses, saveAddress, setDefaultAddress } from '../services/addresses';
+import { useAuth } from './AuthContext';
+
+const PLACEHOLDER_ADDRESS: Address = {
+  id: '',
+  label: 'Set delivery location',
+  line1: 'Add an address to start ordering',
+  city: '',
+  pincode: '',
+  lat: 0,
+  lng: 0,
+  isDefault: false,
+};
 
 type LocationContextValue = {
+  addresses: Address[];
   address: Address;
-  setAddress: (address: Address) => void;
+  isLoading: boolean;
+  selectAddress: (address: Address) => void;
+  addAddress: (input: Omit<Address, 'id'>) => Promise<void>;
+  removeAddress: (id: string) => Promise<void>;
+  makeDefault: (id: string) => Promise<void>;
 };
 
 const LocationContext = createContext<LocationContextValue | null>(null);
 
 export function LocationProvider({ children }: { children: React.ReactNode }) {
-  const [address, setAddress] = useState<Address>(addresses[0]);
+  const { session } = useAuth();
+  const [addresses, setAddresses] = useState<Address[]>([]);
+  const [selected, setSelected] = useState<Address | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const refresh = useCallback(async () => {
+    if (!session) {
+      setAddresses([]);
+      setSelected(null);
+      setIsLoading(false);
+      return;
+    }
+    setIsLoading(true);
+    try {
+      const list = await fetchAddresses();
+      setAddresses(list);
+      setSelected((current) => {
+        const stillExists = current && list.find((a) => a.id === current.id);
+        if (stillExists) return stillExists;
+        return list.find((a) => a.isDefault) ?? list[0] ?? null;
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [session]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const addAddress = useCallback(
+    async (input: Omit<Address, 'id'>) => {
+      await saveAddress(input);
+      await refresh();
+    },
+    [refresh],
+  );
+
+  const removeAddress = useCallback(
+    async (id: string) => {
+      await deleteAddress(id);
+      await refresh();
+    },
+    [refresh],
+  );
+
+  const makeDefault = useCallback(
+    async (id: string) => {
+      await setDefaultAddress(id);
+      await refresh();
+    },
+    [refresh],
+  );
 
   return (
-    <LocationContext.Provider value={{ address, setAddress }}>
+    <LocationContext.Provider
+      value={{
+        addresses,
+        address: selected ?? PLACEHOLDER_ADDRESS,
+        isLoading,
+        selectAddress: setSelected,
+        addAddress,
+        removeAddress,
+        makeDefault,
+      }}
+    >
       {children}
     </LocationContext.Provider>
   );

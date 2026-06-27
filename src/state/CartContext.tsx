@@ -18,7 +18,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [quantities, setQuantities] = useState<Record<string, number>>({});
 
   const increment = (productId: string) => {
-    setQuantities((prev) => ({ ...prev, [productId]: (prev[productId] ?? 0) + 1 }));
+    const product = getProductById(productId);
+    setQuantities((prev) => {
+      const current = prev[productId] ?? 0;
+      if (product && current >= product.stock) return prev;
+      return { ...prev, [productId]: current + 1 };
+    });
   };
 
   const decrement = (productId: string) => {

@@ -1,11 +1,22 @@
 export type Address = {
   id: string;
   label: string;
-  line: string;
+  line1: string;
+  line2?: string;
+  city: string;
+  pincode: string;
+  lat?: number;
+  lng?: number;
+  isDefault: boolean;
 };
 
 export const addresses: Address[] = [
-  { id: 'a1', label: 'Home', line: '221B Baker Street, New Delhi 110001' },
-  { id: 'a2', label: 'Work', line: 'WeWork, Cyber Hub, Gurugram 122002' },
-  { id: 'a3', label: "Mom's Place", line: '14 MG Road, Bengaluru 560001' },
+  {
+    id: 'a1',
+    label: 'Home',
+    line1: '221B Baker Street',
+    city: 'New Delhi',
+    pincode: '110001',
+    isDefault: true,
+  },
 ];

@@ -1,14 +1,28 @@
 import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { banners } from '../data/banners';
+import { festivals } from '../data/festivals';
 import { useTheme } from '../state/ThemeContext';
 import { ColorPalette, radius, spacing } from '../theme';
+import { FestiveOfferBanner } from './FestiveOfferBanner';
+
+const FESTIVAL_WINDOW_DAYS = 21;
+
+function getUpcomingFestival() {
+  const now = Date.now();
+  const windowMs = FESTIVAL_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+  return festivals.find((festival) => {
+    const diff = new Date(`${festival.date}T00:00:00`).getTime() - now;
+    return diff >= 0 && diff <= windowMs;
+  });
+}
 
 export function PromoBanner() {
   const { width } = useWindowDimensions();
   const { colors, typography } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const cardWidth = Math.min(280, width - spacing.lg * 2 - 40);
+  const upcomingFestival = useMemo(() => getUpcomingFestival(), []);
 
   return (
     <ScrollView
@@ -17,6 +31,9 @@ export function PromoBanner() {
       contentContainerStyle={styles.row}
       pagingEnabled
     >
+      {upcomingFestival ? (
+        <FestiveOfferBanner festival={upcomingFestival} width={cardWidth} />
+      ) : null}
       {banners.map((banner) => (
         <View
           key={banner.id}

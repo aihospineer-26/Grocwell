@@ -24,6 +24,7 @@ export function ProductCard({ productId, image, name, unit, price, mrp, stock, o
   const quantity = getQuantity(productId);
   const discount = mrp && mrp > price ? Math.round(((mrp - price) / mrp) * 100) : null;
   const isOutOfStock = stock !== undefined && stock <= 0;
+  const isAtStockLimit = stock !== undefined && quantity >= stock;
 
   return (
     <Card style={styles.card}>
@@ -58,7 +59,10 @@ export function ProductCard({ productId, image, name, unit, price, mrp, stock, o
               <Text style={styles.stepperButtonText}>−</Text>
             </Pressable>
             <Text style={styles.stepperValue}>{quantity}</Text>
-            <Pressable style={styles.stepperButton} onPress={() => increment(productId)}>
+            <Pressable
+              style={[styles.stepperButton, isAtStockLimit && styles.stepperButtonDisabled]}
+              onPress={() => !isAtStockLimit && increment(productId)}
+            >
               <Text style={styles.stepperButtonText}>+</Text>
             </Pressable>
           </View>
@@ -127,6 +131,9 @@ function createStyles(colors: ColorPalette) {
     stepperButton: {
       paddingVertical: spacing.xs,
       paddingHorizontal: spacing.sm,
+    },
+    stepperButtonDisabled: {
+      opacity: 0.4,
     },
     stepperButtonText: {
       color: colors.textOnPrimary,
