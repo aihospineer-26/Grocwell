@@ -1,14 +1,18 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AuthHero } from '../components/AuthHero';
 import { Button } from '../components/Button';
+import { FormInput } from '../components/FormInput';
 import { RootStackParamList } from '../navigation/types';
 import { useAuth } from '../state/AuthContext';
 import { useTheme } from '../state/ThemeContext';
-import { ColorPalette, radius, spacing } from '../theme';
+import { ColorPalette, spacing } from '../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function LoginScreen({ navigation }: Props) {
   const { colors, typography } = useTheme();
@@ -16,20 +20,26 @@ export function LoginScreen({ navigation }: Props) {
   const { sendMagicLink } = useAuth();
   const [email, setEmail] = useState('');
   const [isSending, setIsSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const handleSendLink = async () => {
     const trimmed = email.trim();
     if (!trimmed) {
-      setError('Enter your email to continue.');
+      setEmailError('Enter your email to continue');
       return;
     }
-    setError(null);
+    if (!EMAIL_REGEX.test(trimmed)) {
+      setEmailError('Enter a valid email address');
+      return;
+    }
+    setEmailError(null);
+    setFormError(null);
     setIsSending(true);
     const sendError = await sendMagicLink(trimmed);
     setIsSending(false);
     if (sendError) {
-      setError(sendError);
+      setFormError(sendError);
       return;
     }
     navigation.navigate('CheckEmail', { email: trimmed });
@@ -37,35 +47,42 @@ export function LoginScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.content}>
-        <Text style={styles.emoji}>🥬</Text>
-        <Text style={typography.heading}>Welcome back</Text>
-        <Text style={[typography.body, styles.subtitle]}>
-          Enter your email and we'll send you a sign-in link.
-        </Text>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <AuthHero title="Welcome back" subtitle="Sign in to continue your grocery run." />
 
-        <TextInput
-          style={styles.input}
-          placeholder="you@example.com"
-          placeholderTextColor={colors.textMuted}
-          autoCapitalize="none"
-          keyboardType="email-address"
-          value={email}
-          onChangeText={setEmail}
-        />
+          <FormInput
+            label="Email address"
+            placeholder="you@example.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            value={email}
+            onChangeText={(text) => {
+              setEmail(text);
+              setEmailError(null);
+            }}
+            error={emailError ?? undefined}
+          />
 
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+          {formError ? <Text style={styles.formError}>{formError}</Text> : null}
 
-        <Button
-          label={isSending ? 'Sending...' : 'Send Sign-In Link'}
-          onPress={handleSendLink}
-          style={styles.button}
-        />
+          <Button
+            label="Send Sign-In Link"
+            onPress={handleSendLink}
+            loading={isSending}
+            style={styles.button}
+          />
 
-        <Pressable onPress={() => navigation.navigate('SignUp')} hitSlop={8}>
-          <Text style={styles.link}>Don't have an account? Sign Up</Text>
-        </Pressable>
-      </View>
+          <Pressable onPress={() => navigation.navigate('SignUp')} hitSlop={8} style={styles.linkWrap}>
+            <Text style={typography.body}>
+              Don't have an account? <Text style={styles.linkAccent}>Sign Up</Text>
+            </Text>
+          </Pressable>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -76,43 +93,31 @@ function createStyles(colors: ColorPalette) {
       flex: 1,
       backgroundColor: colors.background,
     },
-    content: {
+    flex: {
       flex: 1,
+    },
+    content: {
+      flexGrow: 1,
       justifyContent: 'center',
       paddingHorizontal: spacing.xl,
-      gap: spacing.sm,
+      paddingVertical: spacing.xxl,
+      gap: spacing.md,
     },
-    emoji: {
-      fontSize: 48,
-      textAlign: 'center',
-      marginBottom: spacing.sm,
-    },
-    subtitle: {
-      color: colors.textMuted,
-      marginBottom: spacing.md,
-    },
-    input: {
-      backgroundColor: colors.surface,
-      borderRadius: radius.md,
-      borderWidth: 1,
-      borderColor: colors.border,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      fontSize: 14,
-      color: colors.text,
-    },
-    error: {
+    formError: {
       color: colors.danger,
       fontSize: 13,
+      textAlign: 'center',
     },
     button: {
-      marginTop: spacing.md,
+      marginTop: spacing.sm,
     },
-    link: {
-      color: colors.primary,
-      fontWeight: '600',
-      textAlign: 'center',
+    linkWrap: {
       marginTop: spacing.lg,
+      alignItems: 'center',
+    },
+    linkAccent: {
+      color: colors.primary,
+      fontWeight: '700',
     },
   });
 }

@@ -4,12 +4,12 @@ export function createTypography(colors: ColorPalette) {
   return {
     heading: {
       fontSize: 22,
-      fontWeight: '700' as const,
+      fontWeight: '800' as const,
       color: colors.text,
     },
     subheading: {
       fontSize: 17,
-      fontWeight: '600' as const,
+      fontWeight: '700' as const,
       color: colors.text,
     },
     body: {

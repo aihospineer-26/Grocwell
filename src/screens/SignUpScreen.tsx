@@ -1,14 +1,18 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AuthHero } from '../components/AuthHero';
 import { Button } from '../components/Button';
+import { FormInput } from '../components/FormInput';
 import { RootStackParamList } from '../navigation/types';
 import { useAuth } from '../state/AuthContext';
 import { useTheme } from '../state/ThemeContext';
-import { ColorPalette, radius, spacing } from '../theme';
+import { ColorPalette, spacing } from '../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SignUp'>;
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function SignUpScreen({ navigation }: Props) {
   const { colors, typography } = useTheme();
@@ -17,21 +21,34 @@ export function SignUpScreen({ navigation }: Props) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [isSending, setIsSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const handleCreateAccount = async () => {
     const trimmedName = name.trim();
     const trimmedEmail = email.trim();
-    if (!trimmedName || !trimmedEmail) {
-      setError('Enter your name and email to continue.');
-      return;
+    let hasError = false;
+
+    if (!trimmedName) {
+      setNameError('Enter your name');
+      hasError = true;
     }
-    setError(null);
+    if (!trimmedEmail) {
+      setEmailError('Enter your email to continue');
+      hasError = true;
+    } else if (!EMAIL_REGEX.test(trimmedEmail)) {
+      setEmailError('Enter a valid email address');
+      hasError = true;
+    }
+    if (hasError) return;
+
+    setFormError(null);
     setIsSending(true);
     const sendError = await sendMagicLink(trimmedEmail, trimmedName);
     setIsSending(false);
     if (sendError) {
-      setError(sendError);
+      setFormError(sendError);
       return;
     }
     navigation.navigate('CheckEmail', { email: trimmedEmail });
@@ -39,43 +56,57 @@ export function SignUpScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.content}>
-        <Text style={styles.emoji}>🥬</Text>
-        <Text style={typography.heading}>Create your account</Text>
-        <Text style={[typography.body, styles.subtitle]}>
-          We'll send you a link to confirm your email — no password needed.
-        </Text>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <AuthHero
+            emoji="🛒"
+            title="Create your account"
+            subtitle="No password needed — we'll email you a sign-in link."
+          />
 
-        <TextInput
-          style={styles.input}
-          placeholder="Full name"
-          placeholderTextColor={colors.textMuted}
-          value={name}
-          onChangeText={setName}
-        />
+          <FormInput
+            label="Full name"
+            placeholder="Your name"
+            value={name}
+            onChangeText={(text) => {
+              setName(text);
+              setNameError(null);
+            }}
+            error={nameError ?? undefined}
+          />
 
-        <TextInput
-          style={styles.input}
-          placeholder="you@example.com"
-          placeholderTextColor={colors.textMuted}
-          autoCapitalize="none"
-          keyboardType="email-address"
-          value={email}
-          onChangeText={setEmail}
-        />
+          <FormInput
+            label="Email address"
+            placeholder="you@example.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            value={email}
+            onChangeText={(text) => {
+              setEmail(text);
+              setEmailError(null);
+            }}
+            error={emailError ?? undefined}
+          />
 
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+          {formError ? <Text style={styles.formError}>{formError}</Text> : null}
 
-        <Button
-          label={isSending ? 'Sending...' : 'Create Account'}
-          onPress={handleCreateAccount}
-          style={styles.button}
-        />
+          <Button
+            label="Create Account"
+            onPress={handleCreateAccount}
+            loading={isSending}
+            style={styles.button}
+          />
 
-        <Pressable onPress={() => navigation.navigate('Login')} hitSlop={8}>
-          <Text style={styles.link}>Already have an account? Sign In</Text>
-        </Pressable>
-      </View>
+          <Pressable onPress={() => navigation.navigate('Login')} hitSlop={8} style={styles.linkWrap}>
+            <Text style={typography.body}>
+              Already have an account? <Text style={styles.linkAccent}>Sign In</Text>
+            </Text>
+          </Pressable>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -86,43 +117,31 @@ function createStyles(colors: ColorPalette) {
       flex: 1,
       backgroundColor: colors.background,
     },
-    content: {
+    flex: {
       flex: 1,
+    },
+    content: {
+      flexGrow: 1,
       justifyContent: 'center',
       paddingHorizontal: spacing.xl,
-      gap: spacing.sm,
+      paddingVertical: spacing.xxl,
+      gap: spacing.md,
     },
-    emoji: {
-      fontSize: 48,
-      textAlign: 'center',
-      marginBottom: spacing.sm,
-    },
-    subtitle: {
-      color: colors.textMuted,
-      marginBottom: spacing.md,
-    },
-    input: {
-      backgroundColor: colors.surface,
-      borderRadius: radius.md,
-      borderWidth: 1,
-      borderColor: colors.border,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      fontSize: 14,
-      color: colors.text,
-    },
-    error: {
+    formError: {
       color: colors.danger,
       fontSize: 13,
+      textAlign: 'center',
     },
     button: {
-      marginTop: spacing.md,
+      marginTop: spacing.sm,
     },
-    link: {
-      color: colors.primary,
-      fontWeight: '600',
-      textAlign: 'center',
+    linkWrap: {
       marginTop: spacing.lg,
+      alignItems: 'center',
+    },
+    linkAccent: {
+      color: colors.primary,
+      fontWeight: '700',
     },
   });
 }

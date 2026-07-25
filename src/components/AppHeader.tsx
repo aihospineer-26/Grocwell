@@ -13,27 +13,31 @@ type AppHeaderProps = {
 export function AppHeader({ title }: AppHeaderProps) {
   const { open } = useSidePanel();
   const { address } = useLocation();
-  const { colors, typography } = useTheme();
+  const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [locationOpen, setLocationOpen] = useState(false);
 
   return (
     <View style={styles.container}>
       {title ? (
-        <Text style={typography.heading}>{title}</Text>
+        <Text style={styles.titleText}>{title}</Text>
       ) : (
-        <Pressable onPress={() => setLocationOpen(true)} hitSlop={8}>
-          <Text style={typography.caption}>Delivering to ▾</Text>
-          <Text style={typography.subheading}>{address.label}</Text>
+        <Pressable onPress={() => setLocationOpen(true)} hitSlop={8} style={styles.locationWrap}>
+          <View style={styles.etaRow}>
+            <Text style={styles.etaFlash}>⚡</Text>
+            <Text style={styles.etaLabel}>Delivery in </Text>
+            <Text style={styles.etaTime}>10 minutes</Text>
+          </View>
+          <View style={styles.locationRow}>
+            <Text style={styles.pinIcon}>📍</Text>
+            <Text style={styles.addressLabel} numberOfLines={1}>
+              {address.label} ▾
+            </Text>
+          </View>
         </Pressable>
       )}
 
       <View style={styles.right}>
-        {!title ? (
-          <View style={styles.etaBadge}>
-            <Text style={styles.etaText}>⚡ 10 mins</Text>
-          </View>
-        ) : null}
         <Pressable style={styles.menuButton} onPress={open} hitSlop={8}>
           <Text style={styles.menuIcon}>☰</Text>
         </Pressable>
@@ -52,35 +56,67 @@ function createStyles(colors: ColorPalette) {
       justifyContent: 'space-between',
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.sm,
-      paddingBottom: spacing.md,
+      paddingBottom: spacing.sm,
+      backgroundColor: colors.primaryDark,
+    },
+    titleText: {
+      fontSize: 20,
+      fontWeight: '800',
+      color: '#FFFFFF',
+      flex: 1,
+    },
+    locationWrap: {
+      flex: 1,
+      marginRight: spacing.sm,
+    },
+    etaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 3,
+      marginBottom: 3,
+    },
+    etaFlash: {
+      fontSize: 12,
+    },
+    etaLabel: {
+      fontSize: 12,
+      color: 'rgba(255,255,255,0.82)',
+      fontWeight: '500',
+    },
+    etaTime: {
+      fontSize: 12,
+      color: '#FCD535',
+      fontWeight: '800',
+    },
+    locationRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 3,
+    },
+    pinIcon: {
+      fontSize: 13,
+    },
+    addressLabel: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: '#FFFFFF',
+      maxWidth: 220,
     },
     right: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing.sm,
-    },
-    etaBadge: {
-      backgroundColor: colors.primaryLight,
-      borderRadius: radius.full,
-      paddingVertical: spacing.xs,
-      paddingHorizontal: spacing.md,
-    },
-    etaText: {
-      color: colors.primaryDark,
-      fontWeight: '700',
-      fontSize: 12,
     },
     menuButton: {
       width: 36,
       height: 36,
       borderRadius: radius.full,
-      backgroundColor: colors.surfaceMuted,
+      backgroundColor: 'rgba(255,255,255,0.15)',
       alignItems: 'center',
       justifyContent: 'center',
     },
     menuIcon: {
       fontSize: 18,
-      color: colors.text,
+      color: '#FFFFFF',
     },
   });
 }

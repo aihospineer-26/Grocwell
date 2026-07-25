@@ -30,23 +30,28 @@ export function ProductDetailScreen({ route, navigation }: Props) {
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.imageWrap}>
-          <Image source={{ uri: product.image }} style={styles.image} />
+          <Image source={{ uri: product.image }} style={styles.image} resizeMode="contain" />
           <Pressable style={styles.backButton} onPress={() => navigation.goBack()} hitSlop={8}>
             <Text style={styles.backIcon}>←</Text>
           </Pressable>
-        </View>
-
-        <View style={styles.info}>
           {discount ? (
             <View style={styles.discountBadge}>
               <Text style={styles.discountText}>{discount}% OFF</Text>
             </View>
           ) : null}
+        </View>
+
+        <View style={styles.info}>
           <Text style={typography.heading}>{product.name}</Text>
           <Text style={typography.caption}>{product.unit}</Text>
           <View style={styles.priceRow}>
             <Text style={typography.price}>₹{product.price}</Text>
             {product.mrp ? <Text style={styles.mrp}>₹{product.mrp}</Text> : null}
+          </View>
+          {/* ETA delivery strip */}
+          <View style={styles.etaStrip}>
+            <Text style={styles.etaIcon}>⚡</Text>
+            <Text style={styles.etaText}>Delivery in <Text style={styles.etaBold}>10 minutes</Text></Text>
           </View>
           <Text style={[typography.body, styles.description]}>{product.description}</Text>
         </View>
@@ -83,8 +88,9 @@ function createStyles(colors: ColorPalette) {
       paddingBottom: spacing.xl,
     },
     imageWrap: {
-      backgroundColor: colors.surfaceMuted,
-      height: 260,
+      backgroundColor: '#F2F8F3',
+      height: 280,
+      position: 'relative',
     },
     image: {
       width: '100%',
@@ -94,33 +100,61 @@ function createStyles(colors: ColorPalette) {
       position: 'absolute',
       top: spacing.sm,
       left: spacing.lg,
-      width: 36,
-      height: 36,
+      width: 38,
+      height: 38,
       borderRadius: radius.full,
-      backgroundColor: colors.surface,
+      backgroundColor: 'rgba(255,255,255,0.9)',
       alignItems: 'center',
       justifyContent: 'center',
+      shadowColor: '#000',
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+      shadowOffset: { width: 0, height: 2 },
+      elevation: 3,
     },
     backIcon: {
       fontSize: 18,
       color: colors.text,
     },
+    discountBadge: {
+      position: 'absolute',
+      top: spacing.sm,
+      right: spacing.lg,
+      backgroundColor: '#E53935',
+      borderRadius: radius.sm,
+      paddingVertical: 4,
+      paddingHorizontal: spacing.sm,
+    },
+    discountText: {
+      color: '#FFFFFF',
+      fontWeight: '700',
+      fontSize: 11,
+    },
     info: {
       padding: spacing.lg,
       gap: spacing.xs,
     },
-    discountBadge: {
-      backgroundColor: colors.accentLight,
-      borderRadius: radius.full,
-      paddingVertical: spacing.xs / 2,
+    etaStrip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      backgroundColor: colors.primaryLight,
+      borderRadius: radius.sm,
+      paddingVertical: spacing.xs + 2,
       paddingHorizontal: spacing.sm,
       alignSelf: 'flex-start',
-      marginBottom: spacing.xs,
+      marginTop: spacing.xs,
     },
-    discountText: {
-      color: colors.accent,
-      fontWeight: '700',
-      fontSize: 11,
+    etaIcon: {
+      fontSize: 13,
+    },
+    etaText: {
+      fontSize: 12,
+      color: colors.primary,
+    },
+    etaBold: {
+      fontWeight: '800',
+      color: colors.primaryDark,
     },
     priceRow: {
       flexDirection: 'row',

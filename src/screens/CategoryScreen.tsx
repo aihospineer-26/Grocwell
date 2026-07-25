@@ -38,10 +38,11 @@ export function CategoryScreen({ route, navigation }: Props) {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={8}>
-          <Text style={styles.back}>← Back</Text>
+        <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Text style={styles.backIcon}>←</Text>
         </Pressable>
-        <Text style={typography.heading}>{categoryName}</Text>
+        <Text style={styles.headerTitle}>{categoryName}</Text>
+        <View style={{ width: 36 }} />
       </View>
 
       <View style={styles.sortRow}>
@@ -63,7 +64,7 @@ export function CategoryScreen({ route, navigation }: Props) {
         data={filtered}
         keyExtractor={(item) => item.id}
         numColumns={columns}
-        columnWrapperStyle={styles.row}
+        columnWrapperStyle={columns > 1 ? styles.row : undefined}
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
           <Text style={[typography.body, styles.empty]}>No products in this category yet.</Text>
@@ -94,15 +95,30 @@ function createStyles(colors: ColorPalette) {
       backgroundColor: colors.background,
     },
     header: {
+      backgroundColor: colors.primaryDark,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
       paddingHorizontal: spacing.lg,
-      paddingTop: spacing.sm,
-      paddingBottom: spacing.md,
-      gap: spacing.xs,
+      paddingVertical: spacing.md,
     },
-    back: {
-      color: colors.primary,
-      fontWeight: '600',
-      marginBottom: spacing.xs,
+    backBtn: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      backgroundColor: 'rgba(255,255,255,0.15)',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    backIcon: {
+      fontSize: 18,
+      color: '#FFFFFF',
+      fontWeight: '700',
+    },
+    headerTitle: {
+      fontSize: 18,
+      fontWeight: '800',
+      color: '#FFFFFF',
     },
     sortRow: {
       flexDirection: 'row',

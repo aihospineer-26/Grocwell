@@ -1,10 +1,12 @@
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -28,23 +30,58 @@ type Props = CompositeScreenProps<
   NativeStackScreenProps<RootStackParamList>
 >;
 
+const TRUST_BADGES = ['✅ 100% Fresh', '⚡ In 10 mins', '↩️ Easy Returns', '🌿 Farm Fresh'];
+
+const BUNDLE = {
+  name: "Today's Cheapest Basket",
+  items: 'Tomato 1kg • Onion 1kg • Potato 1kg • Spinach 250g • Banana 12pc',
+  price: 121,
+  mrp: 220,
+  savings: 99,
+};
+
 export function HomeScreen({ navigation }: Props) {
   const columns = useGridColumns();
   const [search, setSearch] = useState('');
+  const [selectedCat, setSelectedCat] = useState<string | null>(null);
+  const [flashTime, setFlashTime] = useState({ m: 14, s: 23 });
   const { colors, typography } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { products, categories, isLoading, error } = useCatalog();
 
+  useEffect(() => {
+    const id = setInterval(() => {
+      setFlashTime(prev => {
+        let { m, s } = prev;
+        s--;
+        if (s < 0) { s = 59; m--; }
+        if (m < 0) { m = 14; s = 59; }
+        return { m, s };
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
+
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) return products;
-    return products.filter((product) => product.name.toLowerCase().includes(query));
+    return products.filter(p => p.name.toLowerCase().includes(query));
   }, [search, products]);
+
+  const displayProducts = useMemo(() => {
+    if (selectedCat && !search) {
+      return filteredProducts.filter(p => p.categoryId === selectedCat);
+    }
+    return filteredProducts;
+  }, [filteredProducts, selectedCat, search]);
 
   if (isLoading) {
     return (
       <SafeAreaView style={[styles.container, styles.centered]} edges={['top']}>
-        <ActivityIndicator color={colors.primary} />
+        <View style={styles.greenTop}>
+          <AppHeader />
+        </View>
+        <ActivityIndicator color={colors.primary} style={{ marginTop: 48 }} />
       </SafeAreaView>
     );
   }
@@ -57,40 +94,102 @@ export function HomeScreen({ navigation }: Props) {
     );
   }
 
+  const flashLabel =
+    `${String(flashTime.m).padStart(2, '0')}:${String(flashTime.s).padStart(2, '0')}`;
+
+  const activeCatName = selectedCat
+    ? categories.find(c => c.id === selectedCat)?.name ?? 'Products'
+    : null;
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
+      {/* Fixed dark green header + search */}
+      <View style={styles.greenTop}>
+        <AppHeader />
+        <View style={styles.searchRow}>
+          <Text style={styles.searchIcon}>🔍</Text>
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search for fruits & vegetables..."
+            placeholderTextColor="rgba(255,255,255,0.5)"
+            value={search}
+            onChangeText={setSearch}
+          />
+          {search.length > 0 && (
+            <Pressable onPress={() => setSearch('')} hitSlop={8}>
+              <Text style={styles.searchClear}>✕</Text>
+            </Pressable>
+          )}
+        </View>
+      </View>
+
       <FlatList
         key={columns}
-        data={filteredProducts}
-        keyExtractor={(item) => item.id}
+        data={displayProducts}
+        keyExtractor={item => item.id}
         numColumns={columns}
-        columnWrapperStyle={styles.row}
+        columnWrapperStyle={columns > 1 ? styles.productRow : undefined}
         contentContainerStyle={styles.listContent}
         ListHeaderComponent={
           <>
-            <AppHeader />
-
-            <TextInput
-              style={styles.searchBar}
-              placeholder="Search for fruits, vegetables..."
-              placeholderTextColor={colors.textMuted}
-              value={search}
-              onChangeText={setSearch}
-            />
+            {/* Trust badges */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.trustRow}
+            >
+              {TRUST_BADGES.map(badge => (
+                <View key={badge} style={styles.trustBadge}>
+                  <Text style={styles.trustBadgeText}>{badge}</Text>
+                </View>
+              ))}
+            </ScrollView>
 
             {!search ? (
               <>
+                {/* Flash Sale Card */}
+                <View style={styles.flashCard}>
+                  <View style={styles.flashCardContent}>
+                    <Text style={styles.flashEyebrow}>Flash Sale Ending in</Text>
+                    <Text style={styles.flashCountdown}>{flashLabel}</Text>
+                    <Text style={styles.flashSub}>Up to 40% off on selected items</Text>
+                  </View>
+                  <Text style={styles.flashBolt}>⚡</Text>
+                </View>
+
+                {/* Promo Banner */}
                 <View style={styles.bannerWrap}>
                   <PromoBanner />
                 </View>
 
-                <Text style={[typography.subheading, styles.sectionTitle]}>Categories</Text>
+                {/* Today's Cheapest Basket */}
+                <View style={styles.bundleCard}>
+                  <View style={styles.bundleTop}>
+                    <Text style={styles.bundleName}>🧺 {BUNDLE.name}</Text>
+                    <View style={styles.bundleBadge}>
+                      <Text style={styles.bundleBadgeText}>Save ₹{BUNDLE.savings}</Text>
+                    </View>
+                  </View>
+                  <Text style={styles.bundleItems}>{BUNDLE.items}</Text>
+                  <View style={styles.bundleFooter}>
+                    <View>
+                      <Text style={styles.bundlePrice}>₹{BUNDLE.price}</Text>
+                      <Text style={styles.bundleMrp}>Market ₹{BUNDLE.mrp}</Text>
+                    </View>
+                    <Pressable style={styles.bundleAddAll}>
+                      <Text style={styles.bundleAddAllText}>Add All</Text>
+                    </Pressable>
+                  </View>
+                </View>
+
+                {/* Category circles */}
+                <Text style={[typography.subheading, styles.catLabel]}>Categories</Text>
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={styles.categoryRow}
                 >
-                  {categories.map((category) => (
+                  {categories.map(category => (
                     <CategoryItem
                       key={category.id}
                       image={category.image}
@@ -107,13 +206,59 @@ export function HomeScreen({ navigation }: Props) {
               </>
             ) : null}
 
-            <Text style={[typography.subheading, styles.sectionTitle]}>
-              {search ? `Results for "${search}"` : 'Popular Picks'}
-            </Text>
+            {/* Section header */}
+            <View style={styles.sectionRow}>
+              <Text style={[typography.subheading]}>
+                {search
+                  ? `Results for "${search}"`
+                  : activeCatName
+                  ? activeCatName
+                  : 'All Products'}
+              </Text>
+              <Text style={styles.itemCount}>{displayProducts.length} items</Text>
+            </View>
+
+            {/* Category filter chips (only when not searching) */}
+            {!search ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.catChipRow}
+              >
+                <Pressable
+                  style={[styles.catChip, !selectedCat && styles.catChipActive]}
+                  onPress={() => setSelectedCat(null)}
+                >
+                  <Text style={[styles.catChipText, !selectedCat && styles.catChipTextActive]}>
+                    All
+                  </Text>
+                </Pressable>
+                {categories.map(cat => (
+                  <Pressable
+                    key={cat.id}
+                    style={[styles.catChip, selectedCat === cat.id && styles.catChipActive]}
+                    onPress={() => setSelectedCat(selectedCat === cat.id ? null : cat.id)}
+                  >
+                    <Text
+                      style={[
+                        styles.catChipText,
+                        selectedCat === cat.id && styles.catChipTextActive,
+                      ]}
+                    >
+                      {cat.name}
+                    </Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            ) : null}
           </>
         }
         ListEmptyComponent={
-          <Text style={[typography.body, styles.empty]}>No products match your search.</Text>
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyEmoji}>🥦</Text>
+            <Text style={[typography.subheading, { textAlign: 'center' }]}>No results found</Text>
+            <Text style={[typography.body, styles.emptyText]}>Try a different search term.</Text>
+          </View>
         }
         renderItem={({ item }) => (
           <ProductCard
@@ -143,37 +288,244 @@ function createStyles(colors: ColorPalette) {
       alignItems: 'center',
       justifyContent: 'center',
     },
+    /* ── Green header ── */
+    greenTop: {
+      backgroundColor: colors.primaryDark,
+      paddingHorizontal: spacing.lg,
+      paddingBottom: spacing.md,
+    },
+    searchRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: 'rgba(255,255,255,0.13)',
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.2)',
+      paddingHorizontal: spacing.md,
+    },
+    searchIcon: {
+      fontSize: 15,
+      marginRight: spacing.xs,
+      color: 'rgba(255,255,255,0.7)',
+    },
+    searchInput: {
+      flex: 1,
+      paddingVertical: Platform.OS === 'ios' ? spacing.sm + 2 : spacing.sm,
+      fontSize: 14,
+      color: '#FFFFFF',
+      backgroundColor: 'transparent',
+    },
+    searchClear: {
+      fontSize: 14,
+      color: 'rgba(255,255,255,0.65)',
+      paddingLeft: spacing.xs,
+    },
+    /* ── List content ── */
     listContent: {
       paddingHorizontal: spacing.lg,
-      paddingBottom: spacing.xl,
+      paddingBottom: 120,
     },
-    searchBar: {
+    /* ── Trust badges ── */
+    trustRow: {
+      gap: spacing.sm,
+      paddingVertical: spacing.sm,
+    },
+    trustBadge: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: 5,
+      borderRadius: radius.full,
       backgroundColor: colors.surface,
-      borderRadius: radius.md,
       borderWidth: 1,
       borderColor: colors.border,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
+    },
+    trustBadgeText: {
+      fontSize: 11,
+      fontWeight: '600',
+      color: colors.textMuted,
+    },
+    /* ── Flash card ── */
+    flashCard: {
+      backgroundColor: '#FBBF24',
+      borderRadius: radius.md,
+      padding: spacing.md,
+      marginTop: spacing.sm,
+      flexDirection: 'row',
+      alignItems: 'center',
+      shadowColor: '#F59E0B',
+      shadowOpacity: 0.25,
+      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 3 },
+      elevation: 4,
+    },
+    flashCardContent: {
+      flex: 1,
+    },
+    flashEyebrow: {
+      fontSize: 11,
+      fontWeight: '600',
+      color: 'rgba(0,0,0,0.55)',
+      marginBottom: 2,
+    },
+    flashCountdown: {
+      fontSize: 32,
+      fontWeight: '900',
+      color: '#1A1A1A',
+      letterSpacing: 1,
+      lineHeight: 36,
+    },
+    flashSub: {
+      fontSize: 11,
+      color: 'rgba(0,0,0,0.5)',
+      marginTop: 3,
+    },
+    flashBolt: {
+      fontSize: 40,
+      opacity: 0.18,
+    },
+    /* ── Promo banner ── */
+    bannerWrap: {
+      marginTop: spacing.md,
+    },
+    /* ── Bundle card ── */
+    bundleCard: {
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: spacing.md,
+      marginTop: spacing.md,
+      shadowColor: '#000',
+      shadowOpacity: 0.04,
+      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 2 },
+      elevation: 2,
+    },
+    bundleTop: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'flex-start',
+      marginBottom: spacing.xs,
+    },
+    bundleName: {
       fontSize: 14,
+      fontWeight: '700',
+      color: colors.text,
+      flex: 1,
+      marginRight: spacing.sm,
+    },
+    bundleBadge: {
+      backgroundColor: colors.primaryLight,
+      borderRadius: radius.sm,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 3,
+    },
+    bundleBadgeText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: colors.primary,
+    },
+    bundleItems: {
+      fontSize: 12,
+      color: colors.textMuted,
+      lineHeight: 18,
+      marginBottom: spacing.sm,
+    },
+    bundleFooter: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    bundlePrice: {
+      fontSize: 18,
+      fontWeight: '800',
       color: colors.text,
     },
-    bannerWrap: {
-      marginTop: spacing.lg,
+    bundleMrp: {
+      fontSize: 11,
+      color: colors.textMuted,
+      textDecorationLine: 'line-through',
     },
-    sectionTitle: {
+    bundleAddAll: {
+      backgroundColor: colors.primary,
+      borderRadius: radius.sm,
+      paddingVertical: spacing.sm,
+      paddingHorizontal: spacing.lg,
+      shadowColor: colors.primary,
+      shadowOpacity: 0.3,
+      shadowRadius: 6,
+      shadowOffset: { width: 0, height: 3 },
+      elevation: 3,
+    },
+    bundleAddAllText: {
+      color: '#FFFFFF',
+      fontWeight: '700',
+      fontSize: 13,
+    },
+    /* ── Category circles ── */
+    catLabel: {
       marginTop: spacing.lg,
       marginBottom: spacing.sm,
     },
     categoryRow: {
       gap: spacing.md,
     },
-    row: {
+    /* ── Section header ── */
+    sectionRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginTop: spacing.lg,
+      marginBottom: spacing.xs,
+    },
+    itemCount: {
+      fontSize: 12,
+      color: colors.textMuted,
+      fontWeight: '500',
+    },
+    /* ── Category filter chips ── */
+    catChipRow: {
+      gap: spacing.sm,
+      paddingBottom: spacing.sm,
+    },
+    catChip: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs + 1,
+      borderRadius: radius.full,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+    },
+    catChipActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    catChipText: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: colors.textMuted,
+    },
+    catChipTextActive: {
+      color: '#FFFFFF',
+    },
+    /* ── Product grid ── */
+    productRow: {
       gap: spacing.md,
       marginBottom: spacing.md,
     },
-    empty: {
-      marginTop: spacing.xl,
+    /* ── Empty state ── */
+    emptyState: {
+      marginTop: spacing.xxl * 2,
+      alignItems: 'center',
+      gap: spacing.xs,
+      paddingHorizontal: spacing.xl,
+    },
+    emptyEmoji: {
+      fontSize: 48,
+      marginBottom: spacing.sm,
+    },
+    emptyText: {
       textAlign: 'center',
+      color: colors.textMuted,
     },
   });
 }

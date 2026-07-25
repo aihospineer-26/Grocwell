@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useRef } from 'react';
+import { Animated, Image, Pressable, StyleSheet, Text } from 'react-native';
 import { useTheme } from '../state/ThemeContext';
 import { ColorPalette, radius, spacing } from '../theme';
 
@@ -12,12 +12,27 @@ type CategoryItemProps = {
 export function CategoryItem({ image, name, onPress }: CategoryItemProps) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const scale = useRef(new Animated.Value(1)).current;
+
+  const onPressIn = () =>
+    Animated.spring(scale, { toValue: 0.92, useNativeDriver: true, speed: 30 }).start();
+  const onPressOut = () =>
+    Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 20 }).start();
+
   return (
-    <Pressable style={styles.container} onPress={onPress}>
-      <View style={styles.circle}>
-        <Image source={{ uri: image }} style={styles.image} />
-      </View>
-      <Text style={[typography.caption, styles.label]} numberOfLines={1}>
+    <Pressable
+      style={styles.container}
+      onPress={onPress}
+      onPressIn={onPressIn}
+      onPressOut={onPressOut}
+    >
+      <Animated.View style={[styles.circle, { transform: [{ scale }] }]}>
+        <Image source={{ uri: image }} style={styles.image} resizeMode="contain" />
+      </Animated.View>
+      <Text
+        style={[typography.caption, styles.label]}
+        numberOfLines={1}
+      >
         {name}
       </Text>
     </Pressable>
@@ -28,22 +43,29 @@ function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
     container: {
       alignItems: 'center',
-      width: 72,
+      width: 76,
     },
     circle: {
-      width: 60,
-      height: 60,
+      width: 64,
+      height: 64,
       borderRadius: radius.full,
       backgroundColor: colors.primaryLight,
       overflow: 'hidden',
       marginBottom: spacing.xs,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1.5,
+      borderColor: 'rgba(26,158,85,0.15)',
     },
     image: {
-      width: '100%',
-      height: '100%',
+      width: '78%',
+      height: '78%',
     },
     label: {
       textAlign: 'center',
+      fontWeight: '600',
+      fontSize: 12,
+      color: colors.text,
     },
   });
 }

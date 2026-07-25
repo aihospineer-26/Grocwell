@@ -39,12 +39,27 @@ const TAB_ICONS: Record<keyof MainTabParamList, string> = {
   Account: '👤',
 };
 
+function TabIcon({ icon, focused }: { icon: string; focused: boolean }) {
+  return (
+    <Text style={{ fontSize: 22, opacity: focused ? 1 : 0.5, transform: [{ scale: focused ? 1.05 : 1 }] }}>
+      {icon}
+    </Text>
+  );
+}
+
 function CartTabIcon({ focused }: { focused: boolean }) {
   const { totalItems } = useCart();
   return (
-    <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.6 }}>
-      {TAB_ICONS.Cart}
-      {totalItems > 0 ? ` ${totalItems}` : ''}
+    <Text style={{ fontSize: 22, opacity: focused ? 1 : 0.5, transform: [{ scale: focused ? 1.05 : 1 }] }}>
+      {TAB_ICONS.Cart}{totalItems > 0 ? ` ${totalItems}` : ''}
+    </Text>
+  );
+}
+
+function TabLabel({ label, focused, color }: { label: string; focused: boolean; color: string }) {
+  return (
+    <Text style={{ fontSize: 11, color, fontWeight: focused ? '700' : '400', marginTop: -2 }}>
+      {label}
     </Text>
   );
 }
@@ -57,16 +72,24 @@ function MainTabs() {
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
+        tabBarStyle: {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+          borderTopWidth: 1,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: -3 },
+          shadowOpacity: 0.08,
+          shadowRadius: 10,
+          elevation: 12,
+        },
       }}
     >
       <Tab.Screen
         name="Home"
         component={HomeScreen}
         options={{
-          tabBarIcon: ({ focused }) => (
-            <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.6 }}>{TAB_ICONS.Home}</Text>
-          ),
+          tabBarIcon: ({ focused }) => <TabIcon icon={TAB_ICONS.Home} focused={focused} />,
+          tabBarLabel: ({ focused, color }) => <TabLabel label="Home" focused={focused} color={color} />,
         }}
       />
       <Tab.Screen
@@ -74,15 +97,15 @@ function MainTabs() {
         component={CartScreen}
         options={{
           tabBarIcon: ({ focused }) => <CartTabIcon focused={focused} />,
+          tabBarLabel: ({ focused, color }) => <TabLabel label="Cart" focused={focused} color={color} />,
         }}
       />
       <Tab.Screen
         name="Account"
         component={AccountScreen}
         options={{
-          tabBarIcon: ({ focused }) => (
-            <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.6 }}>{TAB_ICONS.Account}</Text>
-          ),
+          tabBarIcon: ({ focused }) => <TabIcon icon={TAB_ICONS.Account} focused={focused} />,
+          tabBarLabel: ({ focused, color }) => <TabLabel label="Account" focused={focused} color={color} />,
         }}
       />
     </Tab.Navigator>
@@ -90,7 +113,7 @@ function MainTabs() {
 }
 
 // TEMP: lets you preview the app without going through login. Set back to true to bypass auth.
-const SKIP_AUTH_FOR_PREVIEW = false;
+const SKIP_AUTH_FOR_PREVIEW = true;
 
 function RootNavigator() {
   const { session, isLoading } = useAuth();

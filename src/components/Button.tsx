@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, ViewStyle } from 'react-native';
 import { useTheme } from '../state/ThemeContext';
 import { ColorPalette, radius, spacing } from '../theme';
 
@@ -9,26 +9,34 @@ type ButtonProps = {
   label: string;
   onPress?: () => void;
   variant?: ButtonVariant;
+  loading?: boolean;
+  disabled?: boolean;
   style?: ViewStyle;
 };
 
-export function Button({ label, onPress, variant = 'primary', style }: ButtonProps) {
+export function Button({ label, onPress, variant = 'primary', loading, disabled, style }: ButtonProps) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const isOutline = variant === 'outline';
+  const isDisabled = disabled || loading;
   return (
     <Pressable
-      onPress={onPress}
+      onPress={isDisabled ? undefined : onPress}
       style={({ pressed }) => [
         styles.base,
         isOutline ? styles.outline : styles.primary,
-        pressed && styles.pressed,
+        pressed && !isDisabled && styles.pressed,
+        isDisabled && styles.disabled,
         style,
       ]}
     >
-      <Text style={[typography.subheading, isOutline ? styles.outlineText : styles.primaryText]}>
-        {label}
-      </Text>
+      {loading ? (
+        <ActivityIndicator color={isOutline ? colors.primary : colors.textOnPrimary} />
+      ) : (
+        <Text style={[typography.subheading, isOutline ? styles.outlineText : styles.primaryText]}>
+          {label}
+        </Text>
+      )}
     </Pressable>
   );
 }
@@ -38,7 +46,7 @@ function createStyles(colors: ColorPalette) {
     base: {
       paddingVertical: spacing.md,
       paddingHorizontal: spacing.lg,
-      borderRadius: radius.md,
+      borderRadius: radius.lg,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -52,6 +60,9 @@ function createStyles(colors: ColorPalette) {
     },
     pressed: {
       opacity: 0.8,
+    },
+    disabled: {
+      opacity: 0.6,
     },
     primaryText: {
       color: colors.textOnPrimary,

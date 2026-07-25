@@ -16,14 +16,17 @@ export function CartLineItem({ product }: { product: ProductWithStock }) {
   return (
     <Card style={styles.card}>
       <View style={styles.imageArea}>
-        <Image source={{ uri: product.image }} style={styles.image} />
+        <Image source={{ uri: product.image }} style={styles.image} resizeMode="contain" />
       </View>
       <View style={styles.info}>
-        <Text style={typography.subheading} numberOfLines={1}>
+        <Text style={styles.name} numberOfLines={2}>
           {product.name}
         </Text>
-        <Text style={typography.caption}>{product.unit}</Text>
-        <Text style={typography.price}>₹{product.price * quantity}</Text>
+        <Text style={styles.unit}>{product.unit}</Text>
+        <View style={styles.priceRow}>
+          <Text style={styles.unitPrice}>₹{product.price} × {quantity}</Text>
+          <Text style={styles.totalPrice}>₹{product.price * quantity}</Text>
+        </View>
       </View>
       <View style={styles.stepper}>
         <Pressable style={styles.stepperButton} onPress={() => decrement(product.id)}>
@@ -49,19 +52,47 @@ function createStyles(colors: ColorPalette) {
       gap: spacing.md,
     },
     imageArea: {
-      backgroundColor: colors.surfaceMuted,
+      backgroundColor: colors.primaryLight,
       borderRadius: radius.md,
-      width: 56,
-      height: 56,
+      width: 68,
+      height: 68,
       overflow: 'hidden',
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexShrink: 0,
     },
     image: {
-      width: '100%',
-      height: '100%',
+      width: '85%',
+      height: '85%',
     },
     info: {
       flex: 1,
       gap: 2,
+    },
+    name: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: colors.text,
+      lineHeight: 18,
+    },
+    unit: {
+      fontSize: 12,
+      color: colors.textMuted,
+    },
+    priceRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: 4,
+    },
+    unitPrice: {
+      fontSize: 12,
+      color: colors.textMuted,
+    },
+    totalPrice: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: colors.text,
     },
     stepper: {
       flexDirection: 'row',

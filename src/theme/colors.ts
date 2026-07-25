@@ -16,24 +16,24 @@ export type ColorPalette = {
 };
 
 export const lightColors: ColorPalette = {
-  background: '#FAFBF7',
+  background: '#F7FAF7',
   surface: '#FFFFFF',
-  surfaceMuted: '#F1F7ED',
+  surfaceMuted: '#F2F8F3',
 
-  primary: '#3E9C4A',
-  primaryDark: '#2E7D38',
-  primaryLight: '#E6F4E0',
+  primary: '#1A9E55',
+  primaryDark: '#0D7A3E',
+  primaryLight: '#E0F7EB',
 
-  accent: '#FF9F1C',
-  accentLight: '#FFEFD6',
+  accent: '#F07A1C',
+  accentLight: '#FEF0E3',
 
-  text: '#1F2A22',
-  textMuted: '#6B7A6F',
+  text: '#121D14',
+  textMuted: '#718272',
   textOnPrimary: '#FFFFFF',
 
-  border: '#E4EBE0',
-  danger: '#E0563D',
-  success: '#3E9C4A',
+  border: '#E5EDE8',
+  danger: '#DC4A35',
+  success: '#1A9E55',
 };
 
 export const darkColors: ColorPalette = {

@@ -1,9 +1,10 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { banners } from '../data/banners';
 import { festivals } from '../data/festivals';
 import { useTheme } from '../state/ThemeContext';
-import { ColorPalette, radius, spacing } from '../theme';
+import { radius, spacing } from '../theme';
 import { FestiveOfferBanner } from './FestiveOfferBanner';
 
 const FESTIVAL_WINDOW_DAYS = 21;
@@ -19,9 +20,9 @@ function getUpcomingFestival() {
 
 export function PromoBanner() {
   const { width } = useWindowDimensions();
-  const { colors, typography } = useTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
-  const cardWidth = Math.min(280, width - spacing.lg * 2 - 40);
+  const { typography } = useTheme();
+  const styles = useMemo(() => createStyles(), []);
+  const cardWidth = Math.min(300, width - spacing.lg * 2 - 40);
   const upcomingFestival = useMemo(() => getUpcomingFestival(), []);
 
   return (
@@ -29,38 +30,58 @@ export function PromoBanner() {
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.row}
-      pagingEnabled
+      decelerationRate="fast"
+      snapToInterval={cardWidth + spacing.md}
+      snapToAlignment="start"
     >
       {upcomingFestival ? (
         <FestiveOfferBanner festival={upcomingFestival} width={cardWidth} />
       ) : null}
       {banners.map((banner) => (
-        <View
+        <LinearGradient
           key={banner.id}
-          style={[styles.card, { backgroundColor: banner.background, width: cardWidth }]}
+          colors={banner.gradient}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={[styles.card, { width: cardWidth }]}
         >
-          <Text style={typography.subheading}>{banner.title}</Text>
+          <Text style={styles.emoji}>{banner.emoji}</Text>
+          <Text style={[typography.subheading, styles.title]}>{banner.title}</Text>
           <Text style={[typography.caption, styles.subtitle]}>{banner.subtitle}</Text>
-        </View>
+        </LinearGradient>
       ))}
     </ScrollView>
   );
 }
 
-function createStyles(colors: ColorPalette) {
+function createStyles() {
   return StyleSheet.create({
     row: {
       gap: spacing.md,
+      paddingBottom: spacing.xs,
     },
     card: {
-      height: 90,
-      borderRadius: radius.lg,
+      height: 110,
+      borderRadius: radius.xl,
       padding: spacing.lg,
       justifyContent: 'center',
       gap: spacing.xs,
+      shadowColor: '#000',
+      shadowOpacity: 0.12,
+      shadowRadius: 10,
+      shadowOffset: { width: 0, height: 4 },
+      elevation: 4,
+    },
+    emoji: {
+      fontSize: 26,
+      marginBottom: spacing.xs,
+    },
+    title: {
+      color: '#FFFFFF',
+      fontWeight: '700',
     },
     subtitle: {
-      color: colors.textMuted,
+      color: 'rgba(255,255,255,0.82)',
     },
   });
 }
