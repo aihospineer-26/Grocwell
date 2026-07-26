@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useCart } from '../state/CartContext';
 import { useTheme } from '../state/ThemeContext';
 import { ColorPalette, radius, spacing } from '../theme';
@@ -24,6 +24,63 @@ export function ProductCard({ productId, image, name, unit, price, mrp, stock, o
   const discount = mrp && mrp > price ? Math.round(((mrp - price) / mrp) * 100) : null;
   const isOutOfStock = stock !== undefined && stock <= 0;
   const isAtStockLimit = stock !== undefined && quantity >= stock;
+
+  /* ── Animated refs ── */
+  const addOpacity = useRef(new Animated.Value(quantity === 0 ? 1 : 0)).current;
+  const addScale = useRef(new Animated.Value(1)).current;
+  const stepperOpacity = useRef(new Animated.Value(quantity > 0 ? 1 : 0)).current;
+  const stepperScale = useRef(new Animated.Value(quantity > 0 ? 1 : 0.82)).current;
+  const qtyScale = useRef(new Animated.Value(1)).current;
+  const prevQty = useRef(quantity);
+
+  useEffect(() => {
+    const prev = prevQty.current;
+    prevQty.current = quantity;
+
+    if (quantity > 0 && prev === 0) {
+      /* ADD → stepper */
+      Animated.parallel([
+        Animated.timing(addOpacity, { toValue: 0, duration: 100, useNativeDriver: true }),
+        Animated.sequence([
+          Animated.delay(60),
+          Animated.parallel([
+            Animated.timing(stepperOpacity, { toValue: 1, duration: 180, useNativeDriver: true }),
+            Animated.spring(stepperScale, {
+              toValue: 1,
+              useNativeDriver: true,
+              damping: 11,
+              stiffness: 200,
+              mass: 0.7,
+            }),
+          ]),
+        ]),
+      ]).start();
+    } else if (quantity === 0 && prev > 0) {
+      /* stepper → ADD */
+      stepperScale.setValue(0.82);
+      Animated.parallel([
+        Animated.timing(stepperOpacity, { toValue: 0, duration: 100, useNativeDriver: true }),
+        Animated.sequence([
+          Animated.delay(60),
+          Animated.timing(addOpacity, { toValue: 1, duration: 180, useNativeDriver: true }),
+        ]),
+      ]).start();
+    } else if (quantity !== prev && quantity > 0) {
+      /* quantity nudge while stepper is shown */
+      Animated.sequence([
+        Animated.timing(qtyScale, { toValue: 1.5, duration: 90, useNativeDriver: true }),
+        Animated.spring(qtyScale, { toValue: 1, useNativeDriver: true, speed: 28, bounciness: 10 }),
+      ]).start();
+    }
+  }, [quantity]);
+
+  const handleAdd = () => {
+    Animated.sequence([
+      Animated.timing(addScale, { toValue: 0.86, duration: 75, useNativeDriver: true }),
+      Animated.spring(addScale, { toValue: 1, useNativeDriver: true, speed: 28, bounciness: 12 }),
+    ]).start();
+    increment(productId);
+  };
 
   return (
     <Card style={styles.card}>
@@ -50,24 +107,56 @@ export function ProductCard({ productId, image, name, unit, price, mrp, stock, o
           <Text style={typography.price}>₹{price}</Text>
           {mrp && mrp > price ? <Text style={styles.mrp}>₹{mrp}</Text> : null}
         </View>
+
         {isOutOfStock ? (
           <Text style={styles.outOfStock}>Out of stock</Text>
-        ) : quantity === 0 ? (
-          <Pressable style={styles.addButton} onPress={() => increment(productId)}>
-            <Text style={styles.addButtonText}>ADD</Text>
-          </Pressable>
         ) : (
-          <View style={styles.stepper}>
-            <Pressable style={styles.stepperButton} onPress={() => decrement(productId)}>
-              <Text style={styles.stepperButtonText}>−</Text>
-            </Pressable>
-            <Text style={styles.stepperValue}>{quantity}</Text>
-            <Pressable
-              style={[styles.stepperButton, isAtStockLimit && styles.stepperButtonDisabled]}
-              onPress={() => !isAtStockLimit && increment(productId)}
+          <View style={styles.ctaWrap}>
+            {/* ADD button — fades out when stepper appears */}
+            <Animated.View
+              pointerEvents={quantity === 0 ? 'auto' : 'none'}
+              style={[
+                StyleSheet.absoluteFill,
+                { opacity: addOpacity, alignItems: 'center', justifyContent: 'center' },
+              ]}
             >
-              <Text style={styles.stepperButtonText}>+</Text>
-            </Pressable>
+              <Animated.View style={{ transform: [{ scale: addScale }] }}>
+                <Pressable style={styles.addButton} onPress={handleAdd}>
+                  <Text style={styles.addButtonText}>ADD</Text>
+                </Pressable>
+              </Animated.View>
+            </Animated.View>
+
+            {/* Stepper — springs in when item is added */}
+            <Animated.View
+              pointerEvents={quantity > 0 ? 'auto' : 'none'}
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  opacity: stepperOpacity,
+                  transform: [{ scale: stepperScale }],
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                },
+              ]}
+            >
+              <View style={styles.stepper}>
+                <Pressable style={styles.stepperButton} onPress={() => decrement(productId)}>
+                  <Text style={styles.stepperButtonText}>−</Text>
+                </Pressable>
+                <Animated.Text
+                  style={[styles.stepperValue, { transform: [{ scale: qtyScale }] }]}
+                >
+                  {quantity}
+                </Animated.Text>
+                <Pressable
+                  style={[styles.stepperButton, isAtStockLimit && styles.stepperButtonDisabled]}
+                  onPress={() => !isAtStockLimit && increment(productId)}
+                >
+                  <Text style={styles.stepperButtonText}>+</Text>
+                </Pressable>
+              </View>
+            </Animated.View>
           </View>
         )}
       </View>
@@ -134,6 +223,11 @@ function createStyles(colors: ColorPalette) {
       fontSize: 11,
       color: colors.textMuted,
       textDecorationLine: 'line-through',
+    },
+    /* Fixed-size container so ADD and stepper occupy same space */
+    ctaWrap: {
+      width: 78,
+      height: 30,
     },
     addButton: {
       backgroundColor: colors.primary,

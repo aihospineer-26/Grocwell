@@ -8,14 +8,27 @@ import { LocationPickerModal } from './LocationPickerModal';
 
 type AppHeaderProps = {
   title?: string;
+  onBack?: () => void;
 };
 
-export function AppHeader({ title }: AppHeaderProps) {
+export function AppHeader({ title, onBack }: AppHeaderProps) {
   const { open } = useSidePanel();
   const { address } = useLocation();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [locationOpen, setLocationOpen] = useState(false);
+
+  if (onBack) {
+    return (
+      <View style={styles.container}>
+        <Pressable onPress={onBack} style={styles.backButton} hitSlop={8}>
+          <Text style={styles.backIcon}>←</Text>
+        </Pressable>
+        <Text style={styles.titleText} numberOfLines={1}>{title}</Text>
+        <View style={styles.backButton} />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -117,6 +130,20 @@ function createStyles(colors: ColorPalette) {
     menuIcon: {
       fontSize: 18,
       color: '#FFFFFF',
+    },
+    backButton: {
+      width: 36,
+      height: 36,
+      borderRadius: radius.full,
+      backgroundColor: 'rgba(255,255,255,0.15)',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    backIcon: {
+      fontSize: 20,
+      color: '#FFFFFF',
+      fontWeight: '700',
+      lineHeight: 24,
     },
   });
 }

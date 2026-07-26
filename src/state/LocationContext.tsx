@@ -34,8 +34,6 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
 
   const refresh = useCallback(async () => {
     if (!session) {
-      setAddresses([]);
-      setSelected(null);
       setIsLoading(false);
       return;
     }
@@ -59,26 +57,48 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
 
   const addAddress = useCallback(
     async (input: Omit<Address, 'id'>) => {
+      if (!session) {
+        const newAddress: Address = { ...input, id: `local-${Date.now()}` };
+        setAddresses((prev) => {
+          const updated = input.isDefault
+            ? prev.map((a) => ({ ...a, isDefault: false }))
+            : prev;
+          return [...updated, newAddress];
+        });
+        setSelected((prev) => (input.isDefault || !prev || prev.id === '') ? newAddress : prev);
+        return;
+      }
       await saveAddress(input);
       await refresh();
     },
-    [refresh],
+    [session, refresh],
   );
 
   const removeAddress = useCallback(
     async (id: string) => {
+      if (!session) {
+        setAddresses((prev) => prev.filter((a) => a.id !== id));
+        setSelected((prev) => (prev?.id === id ? null : prev));
+        return;
+      }
       await deleteAddress(id);
       await refresh();
     },
-    [refresh],
+    [session, refresh],
   );
 
   const makeDefault = useCallback(
     async (id: string) => {
+      if (!session) {
+        setAddresses((prev) =>
+          prev.map((a) => ({ ...a, isDefault: a.id === id })),
+        );
+        return;
+      }
       await setDefaultAddress(id);
       await refresh();
     },
-    [refresh],
+    [session, refresh],
   );
 
   return (

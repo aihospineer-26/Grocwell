@@ -2,7 +2,8 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
-import { Text } from 'react-native';
+import { useCallback, useEffect, useRef } from 'react';
+import { Animated, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SidePanel } from './src/components/SidePanel';
 import { navigationRef } from './src/navigation/navigationRef';
@@ -19,8 +20,11 @@ import { LoginScreen } from './src/screens/LoginScreen';
 import { OrderConfirmationScreen } from './src/screens/OrderConfirmationScreen';
 import { OrdersScreen } from './src/screens/OrdersScreen';
 import { PaymentsScreen } from './src/screens/PaymentsScreen';
+import { PrivacyPolicyScreen } from './src/screens/PrivacyPolicyScreen';
 import { ProductDetailScreen } from './src/screens/ProductDetailScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
+import { SavingsReportScreen } from './src/screens/SavingsReportScreen';
+import { SearchScreen } from './src/screens/SearchScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { SignUpScreen } from './src/screens/SignUpScreen';
 import { AuthProvider, useAuth } from './src/state/AuthContext';
@@ -29,30 +33,70 @@ import { CatalogProvider } from './src/state/CatalogContext';
 import { LocationProvider } from './src/state/LocationContext';
 import { SidePanelProvider } from './src/state/SidePanelContext';
 import { ThemeProvider, useTheme } from './src/state/ThemeContext';
+import { UserProfileProvider } from './src/state/UserProfileContext';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 const TAB_ICONS: Record<keyof MainTabParamList, string> = {
   Home: '🏠',
+  Search: '🔍',
   Cart: '🛒',
   Account: '👤',
 };
 
 function TabIcon({ icon, focused }: { icon: string; focused: boolean }) {
+  const scale = useRef(new Animated.Value(1)).current;
+  const prevFocused = useRef(focused);
+
+  const bounce = useCallback(() => {
+    Animated.sequence([
+      Animated.spring(scale, { toValue: 1.25, useNativeDriver: true, speed: 22, bounciness: 18 }),
+      Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 18 }),
+    ]).start();
+  }, [scale]);
+
+  useEffect(() => {
+    if (focused && !prevFocused.current) bounce();
+    prevFocused.current = focused;
+  }, [focused, bounce]);
+
   return (
-    <Text style={{ fontSize: 22, opacity: focused ? 1 : 0.5, transform: [{ scale: focused ? 1.05 : 1 }] }}>
+    <Animated.Text style={{ fontSize: 22, opacity: focused ? 1 : 0.5, transform: [{ scale }] }}>
       {icon}
-    </Text>
+    </Animated.Text>
   );
 }
 
 function CartTabIcon({ focused }: { focused: boolean }) {
   const { totalItems } = useCart();
+  const scale = useRef(new Animated.Value(1)).current;
+  const prevFocused = useRef(focused);
+  const prevItems = useRef(totalItems);
+
+  const bounce = useCallback(() => {
+    Animated.sequence([
+      Animated.spring(scale, { toValue: 1.28, useNativeDriver: true, speed: 22, bounciness: 18 }),
+      Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 18 }),
+    ]).start();
+  }, [scale]);
+
+  useEffect(() => {
+    if (focused && !prevFocused.current) bounce();
+    prevFocused.current = focused;
+  }, [focused, bounce]);
+
+  useEffect(() => {
+    if (totalItems !== prevItems.current) {
+      prevItems.current = totalItems;
+      bounce();
+    }
+  }, [totalItems, bounce]);
+
   return (
-    <Text style={{ fontSize: 22, opacity: focused ? 1 : 0.5, transform: [{ scale: focused ? 1.05 : 1 }] }}>
+    <Animated.Text style={{ fontSize: 22, opacity: focused ? 1 : 0.5, transform: [{ scale }] }}>
       {TAB_ICONS.Cart}{totalItems > 0 ? ` ${totalItems}` : ''}
-    </Text>
+    </Animated.Text>
   );
 }
 
@@ -93,6 +137,14 @@ function MainTabs() {
         }}
       />
       <Tab.Screen
+        name="Search"
+        component={SearchScreen}
+        options={{
+          tabBarIcon: ({ focused }) => <TabIcon icon={TAB_ICONS.Search} focused={focused} />,
+          tabBarLabel: ({ focused, color }) => <TabLabel label="Search" focused={focused} color={color} />,
+        }}
+      />
+      <Tab.Screen
         name="Cart"
         component={CartScreen}
         options={{
@@ -112,8 +164,9 @@ function MainTabs() {
   );
 }
 
-// TEMP: lets you preview the app without going through login. Set back to true to bypass auth.
-const SKIP_AUTH_FOR_PREVIEW = true;
+// TEMP: lets you preview the app without going through login.
+// Set to true to skip login during development, false to test the login screen.
+const SKIP_AUTH_FOR_PREVIEW = false;
 
 function RootNavigator() {
   const { session, isLoading } = useAuth();
@@ -121,7 +174,7 @@ function RootNavigator() {
   if (isLoading) return null;
 
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
       {!session && !SKIP_AUTH_FOR_PREVIEW ? (
         <>
           <Stack.Screen name="Login" component={LoginScreen} />
@@ -141,6 +194,8 @@ function RootNavigator() {
           <Stack.Screen name="Orders" component={OrdersScreen} />
           <Stack.Screen name="Addresses" component={AddressesScreen} />
           <Stack.Screen name="Payments" component={PaymentsScreen} />
+          <Stack.Screen name="SavingsReport" component={SavingsReportScreen} />
+          <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} />
         </>
       )}
     </Stack.Navigator>
@@ -163,19 +218,21 @@ function AppContent() {
 
   return (
     <AuthProvider>
-      <CatalogProvider>
-        <CartProvider>
-          <LocationProvider>
-            <SidePanelProvider>
-              <NavigationContainer ref={navigationRef} theme={navigationTheme}>
-                <RootNavigator />
-              </NavigationContainer>
-              <SidePanel />
-            </SidePanelProvider>
-          </LocationProvider>
-          <StatusBar style={isDark ? 'light' : 'dark'} />
-        </CartProvider>
-      </CatalogProvider>
+      <UserProfileProvider>
+        <CatalogProvider>
+          <CartProvider>
+            <LocationProvider>
+              <SidePanelProvider>
+                <NavigationContainer ref={navigationRef} theme={navigationTheme}>
+                  <RootNavigator />
+                </NavigationContainer>
+                <SidePanel />
+              </SidePanelProvider>
+            </LocationProvider>
+            <StatusBar style={isDark ? 'light' : 'dark'} />
+          </CartProvider>
+        </CatalogProvider>
+      </UserProfileProvider>
     </AuthProvider>
   );
 }

@@ -1,39 +1,138 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AppHeader } from '../components/AppHeader';
+import { Button } from '../components/Button';
 import { Card } from '../components/Card';
-import { ScreenHeader } from '../components/ScreenHeader';
 import { RootStackParamList } from '../navigation/types';
 import { useTheme } from '../state/ThemeContext';
-import { ColorPalette, spacing } from '../theme';
+import { ColorPalette, radius, spacing } from '../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Payments'>;
 
-const methods = [
-  { id: 'upi', emoji: '📱', label: 'UPI', detail: 'guest@upi' },
-  { id: 'card', emoji: '💳', label: 'Card', detail: '•••• •••• •••• 4821' },
-  { id: 'cod', emoji: '💵', label: 'Cash on Delivery', detail: 'Pay when it arrives' },
+const DEFAULT_METHODS = [
+  { id: 'upi', emoji: '📱', label: 'UPI', detail: 'arjun@upi', isDefault: true },
+  { id: 'card', emoji: '💳', label: 'Visa Card', detail: '•••• •••• •••• 4821', isDefault: false },
+  { id: 'cod', emoji: '💵', label: 'Cash on Delivery', detail: 'Pay when it arrives', isDefault: false },
 ];
 
 export function PaymentsScreen({ navigation }: Props) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const [methods, setMethods] = useState(DEFAULT_METHODS);
+  const [isAdding, setIsAdding] = useState(false);
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardName, setCardName] = useState('');
+  const [expiry, setExpiry] = useState('');
+
+  const handleAddCard = () => {
+    if (!cardNumber.trim() || !cardName.trim() || !expiry.trim()) return;
+    const last4 = cardNumber.replace(/\s/g, '').slice(-4);
+    setMethods(prev => [
+      ...prev,
+      { id: `card-${Date.now()}`, emoji: '💳', label: `Card`, detail: `•••• •••• •••• ${last4}`, isDefault: false },
+    ]);
+    setCardNumber('');
+    setCardName('');
+    setExpiry('');
+    setIsAdding(false);
+  };
+
+  const setDefault = (id: string) => {
+    setMethods(prev => prev.map(m => ({ ...m, isDefault: m.id === id })));
+  };
+
+  const remove = (id: string) => {
+    setMethods(prev => prev.filter(m => m.id !== id));
+  };
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <ScreenHeader title="Payment Methods" onBack={() => navigation.goBack()} />
+      <AppHeader title="Payment Methods" onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={styles.content}>
         {methods.map((method) => (
           <Card key={method.id} style={styles.card}>
-            <Text style={styles.emoji}>{method.emoji}</Text>
-            <Text style={typography.subheading}>{method.label}</Text>
-            <Text style={typography.caption}>{method.detail}</Text>
+            <View style={styles.cardMain}>
+              <Text style={styles.emoji}>{method.emoji}</Text>
+              <View style={{ flex: 1 }}>
+                <View style={styles.labelRow}>
+                  <Text style={typography.subheading}>{method.label}</Text>
+                  {method.isDefault && (
+                    <View style={styles.defaultBadge}>
+                      <Text style={styles.defaultText}>Default</Text>
+                    </View>
+                  )}
+                </View>
+                <Text style={typography.caption}>{method.detail}</Text>
+              </View>
+            </View>
+            {method.id !== 'cod' && (
+              <View style={styles.cardActions}>
+                {!method.isDefault && (
+                  <Pressable onPress={() => setDefault(method.id)}>
+                    <Text style={styles.actionLink}>Set default</Text>
+                  </Pressable>
+                )}
+                <Pressable onPress={() => remove(method.id)}>
+                  <Text style={styles.removeLink}>Remove</Text>
+                </Pressable>
+              </View>
+            )}
           </Card>
         ))}
-        <Text style={[typography.caption, styles.note]}>
-          Adding new payment methods will be available once checkout is connected to a backend.
-        </Text>
+
+        {isAdding ? (
+          <Card style={styles.formCard}>
+            <Text style={[typography.subheading, { marginBottom: spacing.sm }]}>Add New Card</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Card number"
+              placeholderTextColor={colors.textMuted}
+              value={cardNumber}
+              onChangeText={setCardNumber}
+              keyboardType="number-pad"
+              maxLength={19}
+            />
+            <TextInput
+              style={styles.input}
+              placeholder="Name on card"
+              placeholderTextColor={colors.textMuted}
+              value={cardName}
+              onChangeText={setCardName}
+              autoCapitalize="words"
+            />
+            <TextInput
+              style={styles.input}
+              placeholder="MM / YY"
+              placeholderTextColor={colors.textMuted}
+              value={expiry}
+              onChangeText={setExpiry}
+              keyboardType="number-pad"
+              maxLength={5}
+            />
+            <Button label="Save Card" onPress={handleAddCard} />
+            <Button
+              label="Cancel"
+              variant="outline"
+              onPress={() => {
+                setCardNumber('');
+                setCardName('');
+                setExpiry('');
+                setIsAdding(false);
+              }}
+            />
+          </Card>
+        ) : (
+          <Button label="+ Add New Card" variant="outline" onPress={() => setIsAdding(true)} />
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -47,19 +146,63 @@ function createStyles(colors: ColorPalette) {
     },
     content: {
       paddingHorizontal: spacing.lg,
+      paddingTop: spacing.md,
       paddingBottom: spacing.xl,
       gap: spacing.md,
     },
     card: {
-      gap: 2,
+      gap: spacing.xs,
+    },
+    cardMain: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
     },
     emoji: {
-      fontSize: 22,
-      marginBottom: spacing.xs,
+      fontSize: 28,
     },
-    note: {
-      textAlign: 'center',
-      marginTop: spacing.md,
+    labelRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      flexWrap: 'wrap',
+    },
+    defaultBadge: {
+      backgroundColor: colors.primaryLight,
+      borderRadius: radius.full,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 2,
+    },
+    defaultText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: colors.primary,
+    },
+    cardActions: {
+      flexDirection: 'row',
+      gap: spacing.md,
+      paddingTop: spacing.xs,
+    },
+    actionLink: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: colors.primary,
+    },
+    removeLink: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: colors.danger,
+    },
+    formCard: {
+      gap: spacing.sm,
+    },
+    input: {
+      backgroundColor: colors.surfaceMuted,
+      borderRadius: radius.md,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      fontSize: 14,
+      color: colors.text,
     },
   });
 }

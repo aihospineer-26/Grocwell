@@ -2,8 +2,8 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AppHeader } from '../components/AppHeader';
 import { Card } from '../components/Card';
-import { ScreenHeader } from '../components/ScreenHeader';
 import { RootStackParamList } from '../navigation/types';
 import { useTheme } from '../state/ThemeContext';
 import { ColorPalette, spacing } from '../theme';
@@ -24,7 +24,7 @@ export function FaqScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <ScreenHeader title="FAQs" onBack={() => navigation.goBack()} />
+      <AppHeader title="FAQs" onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={styles.content}>
         {faqs.map((item, index) => {
           const isOpen = openIndex === index;

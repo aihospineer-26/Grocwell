@@ -1,17 +1,22 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Badge } from '../components/Badge';
-import { Card } from '../components/Card';
-import { ScreenHeader } from '../components/ScreenHeader';
+import { AppHeader } from '../components/AppHeader';
 import { Order } from '../data/orders';
 import { RootStackParamList } from '../navigation/types';
 import { fetchOrders } from '../services/orders';
 import { useTheme } from '../state/ThemeContext';
-import { ColorPalette, spacing } from '../theme';
+import { ColorPalette, radius, spacing } from '../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Orders'>;
+
+const STATUS_CONFIG: Record<string, { bg: string; text: string; icon: string }> = {
+  Delivered: { bg: '#E0F7EB', text: '#0D7A3E', icon: '✅' },
+  Cancelled: { bg: '#FEE2E2', text: '#DC2626', icon: '✕' },
+  'Out for Delivery': { bg: '#FEF3C7', text: '#D97706', icon: '🛵' },
+  Processing: { bg: '#EFF6FF', text: '#2563EB', icon: '⏳' },
+};
 
 export function OrdersScreen({ navigation }: Props) {
   const { colors, typography } = useTheme();
@@ -35,31 +40,60 @@ export function OrdersScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <ScreenHeader title="My Orders" onBack={() => navigation.goBack()} />
+      <AppHeader title="My Orders" onBack={() => navigation.goBack()} />
       {isLoading ? (
         <View style={styles.centered}>
-          <ActivityIndicator color={colors.primary} />
+          <ActivityIndicator color={colors.primary} size="large" />
         </View>
       ) : error ? (
         <View style={styles.centered}>
-          <Text style={typography.body}>Couldn't load your orders.</Text>
+          <Text style={styles.centeredEmoji}>⚠️</Text>
+          <Text style={[typography.body, { textAlign: 'center', marginTop: spacing.sm }]}>
+            Couldn't load your orders.
+          </Text>
         </View>
       ) : orders.length === 0 ? (
         <View style={styles.centered}>
-          <Text style={typography.body}>You haven't placed any orders yet.</Text>
+          <Text style={styles.centeredEmoji}>📦</Text>
+          <Text style={[typography.subheading, { marginTop: spacing.sm }]}>No orders yet</Text>
+          <Text style={[typography.body, { color: colors.textMuted, marginTop: spacing.xs, textAlign: 'center' }]}>
+            Your past orders will appear here.
+          </Text>
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
-          {orders.map((order) => (
-            <Card key={order.id} style={styles.card}>
-              <View style={styles.row}>
-                <Text style={typography.subheading}>Order #{order.id.slice(0, 8).toUpperCase()}</Text>
-                <Badge label={order.status} tone={order.status === 'Delivered' ? 'primary' : 'accent'} />
-              </View>
-              <Text style={typography.caption}>{order.date} · {order.itemCount} items</Text>
-              <Text style={typography.price}>₹{order.total}</Text>
-            </Card>
-          ))}
+          {orders.map((order) => {
+            const cfg = STATUS_CONFIG[order.status] ?? STATUS_CONFIG.Processing;
+            return (
+              <Pressable
+                key={order.id}
+                style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+                onPress={() => navigation.navigate('OrderConfirmation')}
+              >
+                <View style={styles.cardTop}>
+                  <View style={styles.orderIdWrap}>
+                    <Text style={styles.orderId}>#{order.id}</Text>
+                    <Text style={styles.orderDate}>{order.date}</Text>
+                  </View>
+                  <View style={[styles.statusBadge, { backgroundColor: cfg.bg }]}>
+                    <Text style={styles.statusIcon}>{cfg.icon}</Text>
+                    <Text style={[styles.statusText, { color: cfg.text }]}>{order.status}</Text>
+                  </View>
+                </View>
+
+                <View style={styles.divider} />
+
+                <View style={styles.cardBottom}>
+                  <View style={styles.itemsRow}>
+                    <Text style={styles.itemsIcon}>🛍️</Text>
+                    <Text style={styles.itemsText}>{order.itemCount} item{order.itemCount !== 1 ? 's' : ''}</Text>
+                  </View>
+                  <Text style={styles.total}>₹{order.total}</Text>
+                  <Text style={styles.viewLink}>View details ›</Text>
+                </View>
+              </Pressable>
+            );
+          })}
         </ScrollView>
       )}
     </SafeAreaView>
@@ -78,18 +112,95 @@ function createStyles(colors: ColorPalette) {
       justifyContent: 'center',
       paddingHorizontal: spacing.xl,
     },
+    centeredEmoji: {
+      fontSize: 52,
+    },
     content: {
       paddingHorizontal: spacing.lg,
+      paddingTop: spacing.md,
       paddingBottom: spacing.xl,
       gap: spacing.md,
     },
     card: {
-      gap: spacing.xs,
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: spacing.md,
+      shadowColor: '#000',
+      shadowOpacity: 0.05,
+      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 2 },
+      elevation: 2,
     },
-    row: {
+    cardPressed: {
+      opacity: 0.85,
+    },
+    cardTop: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
+      marginBottom: spacing.sm,
+    },
+    orderIdWrap: {
+      gap: 2,
+    },
+    orderId: {
+      fontSize: 15,
+      fontWeight: '800',
+      color: colors.text,
+    },
+    orderDate: {
+      fontSize: 12,
+      color: colors.textMuted,
+    },
+    statusBadge: {
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'space-between',
+      gap: 4,
+      borderRadius: radius.full,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 4,
+    },
+    statusIcon: {
+      fontSize: 12,
+    },
+    statusText: {
+      fontSize: 12,
+      fontWeight: '700',
+    },
+    divider: {
+      height: 1,
+      backgroundColor: colors.border,
+      marginBottom: spacing.sm,
+    },
+    cardBottom: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    itemsRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      flex: 1,
+    },
+    itemsIcon: {
+      fontSize: 14,
+    },
+    itemsText: {
+      fontSize: 13,
+      color: colors.textMuted,
+    },
+    total: {
+      fontSize: 16,
+      fontWeight: '800',
+      color: colors.text,
+    },
+    viewLink: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: colors.primary,
     },
   });
 }

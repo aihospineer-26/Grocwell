@@ -1,9 +1,10 @@
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   FlatList,
   Platform,
   Pressable,
@@ -45,9 +46,16 @@ export function HomeScreen({ navigation }: Props) {
   const [search, setSearch] = useState('');
   const [selectedCat, setSelectedCat] = useState<string | null>(null);
   const [flashTime, setFlashTime] = useState({ m: 14, s: 23 });
+  const flashPulse = useRef(new Animated.Value(1)).current;
+  const headerFade = useRef(new Animated.Value(0)).current;
   const { colors, typography } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { products, categories, isLoading, error } = useCatalog();
+
+  useEffect(() => {
+    /* Fade in header content on mount */
+    Animated.timing(headerFade, { toValue: 1, duration: 380, delay: 80, useNativeDriver: true }).start();
+  }, []);
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -58,6 +66,11 @@ export function HomeScreen({ navigation }: Props) {
         if (m < 0) { m = 14; s = 59; }
         return { m, s };
       });
+      /* Subtle scale pulse on each countdown tick */
+      Animated.sequence([
+        Animated.timing(flashPulse, { toValue: 1.07, duration: 75, useNativeDriver: true }),
+        Animated.timing(flashPulse, { toValue: 1, duration: 140, useNativeDriver: true }),
+      ]).start();
     }, 1000);
     return () => clearInterval(id);
   }, []);
@@ -131,7 +144,7 @@ export function HomeScreen({ navigation }: Props) {
         columnWrapperStyle={columns > 1 ? styles.productRow : undefined}
         contentContainerStyle={styles.listContent}
         ListHeaderComponent={
-          <>
+          <Animated.View style={{ opacity: headerFade }}>
             {/* Trust badges */}
             <ScrollView
               horizontal
@@ -151,7 +164,9 @@ export function HomeScreen({ navigation }: Props) {
                 <View style={styles.flashCard}>
                   <View style={styles.flashCardContent}>
                     <Text style={styles.flashEyebrow}>Flash Sale Ending in</Text>
-                    <Text style={styles.flashCountdown}>{flashLabel}</Text>
+                    <Animated.Text style={[styles.flashCountdown, { transform: [{ scale: flashPulse }] }]}>
+                      {flashLabel}
+                    </Animated.Text>
                     <Text style={styles.flashSub}>Up to 40% off on selected items</Text>
                   </View>
                   <Text style={styles.flashBolt}>⚡</Text>
@@ -251,7 +266,7 @@ export function HomeScreen({ navigation }: Props) {
                 ))}
               </ScrollView>
             ) : null}
-          </>
+          </Animated.View>
         }
         ListEmptyComponent={
           <View style={styles.emptyState}>

@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useCart } from '../state/CartContext';
 import { useTheme } from '../state/ThemeContext';
 import { ColorPalette, radius, spacing } from '../theme';
@@ -12,6 +12,19 @@ export function CartLineItem({ product }: { product: ProductWithStock }) {
   const styles = useMemo(() => createStyles(colors), [colors]);
   const quantity = getQuantity(product.id);
   const isAtStockLimit = quantity >= product.stock;
+
+  const qtyScale = useRef(new Animated.Value(1)).current;
+  const prevQty = useRef(quantity);
+
+  useEffect(() => {
+    if (quantity !== prevQty.current) {
+      prevQty.current = quantity;
+      Animated.sequence([
+        Animated.timing(qtyScale, { toValue: 1.45, duration: 90, useNativeDriver: true }),
+        Animated.spring(qtyScale, { toValue: 1, useNativeDriver: true, speed: 28, bounciness: 10 }),
+      ]).start();
+    }
+  }, [quantity]);
 
   return (
     <Card style={styles.card}>
@@ -32,7 +45,9 @@ export function CartLineItem({ product }: { product: ProductWithStock }) {
         <Pressable style={styles.stepperButton} onPress={() => decrement(product.id)}>
           <Text style={styles.stepperButtonText}>−</Text>
         </Pressable>
-        <Text style={styles.stepperValue}>{quantity}</Text>
+        <Animated.Text style={[styles.stepperValue, { transform: [{ scale: qtyScale }] }]}>
+          {quantity}
+        </Animated.Text>
         <Pressable
           style={[styles.stepperButton, isAtStockLimit && styles.stepperButtonDisabled]}
           onPress={() => !isAtStockLimit && increment(product.id)}

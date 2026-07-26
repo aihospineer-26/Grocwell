@@ -2,6 +2,7 @@ import { NavigatorScreenParams } from '@react-navigation/native';
 
 export type MainTabParamList = {
   Home: undefined;
+  Search: undefined;
   Cart: undefined;
   Account: undefined;
 };
@@ -21,4 +22,6 @@ export type RootStackParamList = {
   Orders: undefined;
   Addresses: undefined;
   Payments: undefined;
+  SavingsReport: undefined;
+  PrivacyPolicy: undefined;
 };

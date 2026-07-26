@@ -2,10 +2,10 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AppHeader } from '../components/AppHeader';
 import { Badge } from '../components/Badge';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
-import { ScreenHeader } from '../components/ScreenHeader';
 import { Address } from '../data/addresses';
 import { RootStackParamList } from '../navigation/types';
 import { useLocation } from '../state/LocationContext';
@@ -62,7 +62,7 @@ export function AddressesScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <ScreenHeader title="Saved Addresses" onBack={() => navigation.goBack()} />
+      <AppHeader title="Saved Addresses" onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={styles.content}>
         {isLoading ? (
           <ActivityIndicator color={colors.primary} />

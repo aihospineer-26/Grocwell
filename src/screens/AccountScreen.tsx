@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MainTabParamList, RootStackParamList } from '../navigation/types';
 import { useAuth } from '../state/AuthContext';
+import { useUserProfile } from '../state/UserProfileContext';
 import { useTheme } from '../state/ThemeContext';
 import { ColorPalette, radius, spacing } from '../theme';
 
@@ -22,28 +23,30 @@ const SUBSCRIPTIONS = [
 const SETTINGS = [
   { id: 'addresses', label: 'Delivery Addresses', icon: '📍', screen: 'Addresses' as const },
   { id: 'payments', label: 'Payment Methods', icon: '💳', screen: 'Payments' as const },
-  { id: 'savings', label: 'My Savings Report', icon: '📊', screen: null },
+  { id: 'savings', label: 'My Savings Report', icon: '📊', screen: 'SavingsReport' as const },
   { id: 'support', label: 'Help & Support', icon: '💬', screen: 'CustomerSupport' as const },
-  { id: 'privacy', label: 'Privacy Policy', icon: '🔒', screen: null },
+  { id: 'privacy', label: 'Privacy Policy', icon: '🔒', screen: 'PrivacyPolicy' as const },
 ];
 
 export function AccountScreen({ navigation }: Props) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const { session, signOut } = useAuth();
+  const { signOut } = useAuth();
+  const { profile } = useUserProfile();
 
-  const displayName = session?.user.email?.split('@')[0] ?? 'Guest';
-  const initial = displayName.charAt(0).toUpperCase();
+  const displayName = profile.name;
+  const initials = displayName.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       {/* Green header */}
       <View style={styles.header}>
         <View style={styles.avatar}>
-          <Text style={styles.avatarInitial}>{initial}</Text>
+          <Text style={styles.avatarInitial}>{initials}</Text>
         </View>
         <Text style={styles.headerName}>{displayName}</Text>
-        <Pressable style={styles.editBtn} hitSlop={10}>
+        <Text style={styles.headerEmail}>{profile.email}</Text>
+        <Pressable style={styles.editBtn} onPress={() => (navigation as any).navigate('Profile')} hitSlop={10}>
           <Text style={styles.editIcon}>✏️</Text>
         </Pressable>
       </View>
@@ -197,6 +200,11 @@ function createStyles(colors: ColorPalette) {
       fontSize: 20,
       fontWeight: '800',
       color: '#FFFFFF',
+    },
+    headerEmail: {
+      fontSize: 13,
+      color: 'rgba(255,255,255,0.72)',
+      marginTop: 2,
     },
     editBtn: {
       position: 'absolute',

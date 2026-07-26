@@ -1,14 +1,23 @@
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Animated,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppHeader } from '../components/AppHeader';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { CartLineItem } from '../components/CartLineItem';
 import { MainTabParamList, RootStackParamList } from '../navigation/types';
+import { ProductWithStock } from '../services/catalog';
 import { placeOrder } from '../services/orders';
 import { useCart } from '../state/CartContext';
 import { useCatalog } from '../state/CatalogContext';
@@ -24,6 +33,59 @@ type Props = CompositeScreenProps<
   NativeStackScreenProps<RootStackParamList>
 >;
 
+/* Staggered fade-slide entrance for each cart row */
+function FadeSlideIn({ index, children }: { index: number; children: React.ReactNode }) {
+  const opacity = useRef(new Animated.Value(0)).current;
+  const translateY = useRef(new Animated.Value(18)).current;
+
+  useEffect(() => {
+    const delay = Math.min(index, 6) * 60;
+    Animated.parallel([
+      Animated.timing(opacity, { toValue: 1, duration: 280, delay, useNativeDriver: true }),
+      Animated.timing(translateY, { toValue: 0, duration: 260, delay, useNativeDriver: true }),
+    ]).start();
+  }, []);
+
+  return (
+    <Animated.View style={{ opacity, transform: [{ translateY }] }}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/* Wraps CartLineItem and plays a slide-left exit when qty drops to 0 */
+type RemovableItemProps = {
+  product: ProductWithStock;
+  index: number;
+  onRemoveComplete: (id: string) => void;
+};
+
+function RemovableItem({ product, index, onRemoveComplete }: RemovableItemProps) {
+  const { getQuantity } = useCart();
+  const qty = getQuantity(product.id);
+  const slideX = useRef(new Animated.Value(0)).current;
+  const opacity = useRef(new Animated.Value(1)).current;
+  const wasRemovedRef = useRef(false);
+
+  useEffect(() => {
+    if (qty === 0 && !wasRemovedRef.current) {
+      wasRemovedRef.current = true;
+      Animated.parallel([
+        Animated.timing(slideX, { toValue: -140, duration: 260, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0, duration: 200, useNativeDriver: true }),
+      ]).start(() => onRemoveComplete(product.id));
+    }
+  }, [qty]);
+
+  return (
+    <FadeSlideIn index={index}>
+      <Animated.View style={{ opacity, transform: [{ translateX: slideX }] }}>
+        <CartLineItem product={product} />
+      </Animated.View>
+    </FadeSlideIn>
+  );
+}
+
 export function CartScreen({ navigation }: Props) {
   const { quantities, totalItems, totalPrice, clearCart } = useCart();
   const { products, refetchProducts } = useCatalog();
@@ -31,19 +93,55 @@ export function CartScreen({ navigation }: Props) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const cartProducts = products.filter((p) => (quantities[p.id] ?? 0) > 0);
+
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
   const [coupon, setCoupon] = useState('');
-  const hasAddress = address.id !== '';
 
+  /* displayItems lags cartProducts: keeps items in list while they animate out */
+  const [displayItems, setDisplayItems] = useState<ProductWithStock[]>(cartProducts);
+  useEffect(() => {
+    setDisplayItems(prev => {
+      const updatedExisting = prev.map(p => cartProducts.find(cp => cp.id === p.id) ?? p);
+      const toAdd = cartProducts.filter(p => !prev.find(pp => pp.id === p.id));
+      return [...updatedExisting, ...toAdd];
+    });
+  }, [cartProducts]);
+
+  const handleRemoveComplete = useCallback((id: string) => {
+    setDisplayItems(prev => prev.filter(p => p.id !== id));
+  }, []);
+
+  const hasAddress = address.id !== '';
   const actualDeliveryFee = totalPrice >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE;
   const deliveryProgress = Math.min(totalPrice / FREE_DELIVERY_THRESHOLD, 1);
   const amountLeft = Math.max(FREE_DELIVERY_THRESHOLD - totalPrice, 0);
-
   const totalSavings = cartProducts.reduce((sum, p) => {
     const qty = quantities[p.id] ?? 0;
     return sum + (p.mrp && p.mrp > p.price ? (p.mrp - p.price) * qty : 0);
   }, 0);
+
+  /* Animated progress bar fill */
+  const progressAnim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(progressAnim, {
+      toValue: deliveryProgress,
+      duration: 600,
+      useNativeDriver: false,
+    }).start();
+  }, [deliveryProgress]);
+
+  /* Place Order button pulse when page is ready */
+  const ctaPulse = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (totalItems > 0) {
+      Animated.sequence([
+        Animated.delay(500),
+        Animated.spring(ctaPulse, { toValue: 1.03, useNativeDriver: true, speed: 10, bounciness: 6 }),
+        Animated.spring(ctaPulse, { toValue: 1, useNativeDriver: true, speed: 8 }),
+      ]).start();
+    }
+  }, []);
 
   const handlePlaceOrder = async () => {
     if (!hasAddress) {
@@ -69,7 +167,7 @@ export function CartScreen({ navigation }: Props) {
     <SafeAreaView style={styles.container} edges={['top']}>
       <AppHeader title="Your Cart" />
 
-      {totalItems === 0 ? (
+      {totalItems === 0 && displayItems.length === 0 ? (
         <View style={styles.emptyState}>
           <Text style={styles.emptyEmoji}>🛒</Text>
           <Text style={[typography.subheading, { textAlign: 'center' }]}>Your cart is empty</Text>
@@ -82,14 +180,20 @@ export function CartScreen({ navigation }: Props) {
         </View>
       ) : (
         <FlatList
-          data={cartProducts}
+          data={displayItems}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
           ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
-          renderItem={({ item }) => <CartLineItem product={item} />}
+          renderItem={({ item, index }) => (
+            <RemovableItem
+              product={item}
+              index={index}
+              onRemoveComplete={handleRemoveComplete}
+            />
+          )}
           ListHeaderComponent={
             <>
-              {/* Free delivery progress bar */}
+              {/* Animated free delivery progress bar */}
               <View style={styles.progressCard}>
                 {amountLeft > 0 ? (
                   <>
@@ -99,10 +203,15 @@ export function CartScreen({ navigation }: Props) {
                       {' '}for free delivery 🚚
                     </Text>
                     <View style={styles.progressTrack}>
-                      <View
+                      <Animated.View
                         style={[
                           styles.progressFill,
-                          { width: `${Math.round(deliveryProgress * 100)}%` as any },
+                          {
+                            width: progressAnim.interpolate({
+                              inputRange: [0, 1],
+                              outputRange: ['0%', '100%'],
+                            }),
+                          },
                         ]}
                       />
                     </View>
@@ -181,10 +290,12 @@ export function CartScreen({ navigation }: Props) {
       {totalItems > 0 ? (
         <View style={styles.footer}>
           {orderError ? <Text style={styles.error}>{orderError}</Text> : null}
-          <Button
-            label={isPlacingOrder ? 'Placing Order...' : `Place Order · ₹${totalPrice + actualDeliveryFee}`}
-            onPress={handlePlaceOrder}
-          />
+          <Animated.View style={{ transform: [{ scale: ctaPulse }] }}>
+            <Button
+              label={isPlacingOrder ? 'Placing Order...' : `Place Order · ₹${totalPrice + actualDeliveryFee}`}
+              onPress={handlePlaceOrder}
+            />
+          </Animated.View>
         </View>
       ) : null}
     </SafeAreaView>
@@ -199,6 +310,7 @@ function createStyles(colors: ColorPalette) {
     },
     listContent: {
       paddingHorizontal: spacing.lg,
+      paddingTop: spacing.md,
       paddingBottom: spacing.xl,
     },
     progressCard: {

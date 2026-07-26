@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, ViewStyle } from 'react-native';
+import React, { useMemo, useRef } from 'react';
+import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, ViewStyle } from 'react-native';
 import { useTheme } from '../state/ThemeContext';
 import { ColorPalette, radius, spacing } from '../theme';
 
@@ -19,25 +19,49 @@ export function Button({ label, onPress, variant = 'primary', loading, disabled,
   const styles = useMemo(() => createStyles(colors), [colors]);
   const isOutline = variant === 'outline';
   const isDisabled = disabled || loading;
+
+  const pressScale = useRef(new Animated.Value(1)).current;
+
+  const handlePressIn = () => {
+    if (isDisabled) return;
+    Animated.spring(pressScale, {
+      toValue: 0.96,
+      useNativeDriver: true,
+      speed: 35,
+      bounciness: 4,
+    }).start();
+  };
+
+  const handlePressOut = () => {
+    Animated.spring(pressScale, {
+      toValue: 1,
+      useNativeDriver: true,
+      speed: 22,
+      bounciness: 10,
+    }).start();
+  };
+
   return (
-    <Pressable
-      onPress={isDisabled ? undefined : onPress}
-      style={({ pressed }) => [
-        styles.base,
-        isOutline ? styles.outline : styles.primary,
-        pressed && !isDisabled && styles.pressed,
-        isDisabled && styles.disabled,
-        style,
-      ]}
-    >
-      {loading ? (
-        <ActivityIndicator color={isOutline ? colors.primary : colors.textOnPrimary} />
-      ) : (
-        <Text style={[typography.subheading, isOutline ? styles.outlineText : styles.primaryText]}>
-          {label}
-        </Text>
-      )}
-    </Pressable>
+    <Animated.View style={[{ transform: [{ scale: pressScale }] }, style]}>
+      <Pressable
+        onPress={isDisabled ? undefined : onPress}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        style={[
+          styles.base,
+          isOutline ? styles.outline : styles.primary,
+          isDisabled && styles.disabled,
+        ]}
+      >
+        {loading ? (
+          <ActivityIndicator color={isOutline ? colors.primary : colors.textOnPrimary} />
+        ) : (
+          <Text style={[typography.subheading, isOutline ? styles.outlineText : styles.primaryText]}>
+            {label}
+          </Text>
+        )}
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -57,9 +81,6 @@ function createStyles(colors: ColorPalette) {
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.primary,
-    },
-    pressed: {
-      opacity: 0.8,
     },
     disabled: {
       opacity: 0.6,
