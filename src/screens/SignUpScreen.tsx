@@ -3,6 +3,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
+  Easing,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -29,7 +30,7 @@ function ci(filename: string) {
   return `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(filename)}?width=200`;
 }
 
-const TILE_IMAGES = [
+const ALL_IMAGES = [
   ci('Mango-Whole-and-Split.jpg'),
   ci('Avocado.jpg'),
   ci('Banana-Whole-and-Split.jpg'),
@@ -48,10 +49,76 @@ const TILE_IMAGES = [
   ci('Tomato je.jpg'),
 ];
 
+const ROWS = [
+  ALL_IMAGES.slice(0, 4),
+  ALL_IMAGES.slice(4, 8),
+  ALL_IMAGES.slice(8, 12),
+  ALL_IMAGES.slice(12, 16),
+];
+
+const ROW_CONFIG = [
+  { goRight: false, duration: 20000 },
+  { goRight: true,  duration: 15000 },
+  { goRight: false, duration: 24000 },
+  { goRight: true,  duration: 17000 },
+];
+
+const TILE_GAP = 8;
+const NUM_COLS = 4;
+
+type ScrollRowProps = {
+  images: string[];
+  tileSize: number;
+  goRight: boolean;
+  duration: number;
+  bgColor: string;
+};
+
+function ScrollRow({ images, tileSize, goRight, duration, bgColor }: ScrollRowProps) {
+  const singleWidth = images.length * (tileSize + TILE_GAP);
+  const translateX = useRef(new Animated.Value(goRight ? -singleWidth : 0)).current;
+
+  useEffect(() => {
+    const anim = Animated.loop(
+      Animated.timing(translateX, {
+        toValue: goRight ? 0 : -singleWidth,
+        duration,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }),
+    );
+    anim.start();
+    return () => anim.stop();
+  }, []);
+
+  const doubled = [...images, ...images];
+
+  return (
+    <Animated.View style={{ flexDirection: 'row', transform: [{ translateX }], marginBottom: TILE_GAP }}>
+      {doubled.map((uri, i) => (
+        <View
+          key={i}
+          style={{
+            width: tileSize,
+            height: tileSize,
+            borderRadius: radius.lg,
+            backgroundColor: bgColor,
+            overflow: 'hidden',
+            marginRight: TILE_GAP,
+          }}
+        >
+          <Image source={{ uri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+        </View>
+      ))}
+    </Animated.View>
+  );
+}
+
 export function SignUpScreen({ navigation }: Props) {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
-  const styles = useMemo(() => createStyles(colors, width), [colors, width]);
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const tileSize = Math.floor((width - TILE_GAP * (NUM_COLS + 1)) / NUM_COLS);
   const { sendMagicLink } = useAuth();
 
   const [name, setName] = useState('');
@@ -90,18 +157,26 @@ export function SignUpScreen({ navigation }: Props) {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-
-          {/* Product mosaic */}
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Scrolling product mosaic */}
           <View style={styles.mosaic}>
-            {TILE_IMAGES.map((uri, i) => (
-              <View key={i} style={styles.tile}>
-                <Image source={{ uri }} style={styles.tileImage} resizeMode="cover" />
-              </View>
+            {ROWS.map((rowImages, i) => (
+              <ScrollRow
+                key={i}
+                images={rowImages}
+                tileSize={tileSize}
+                goRight={ROW_CONFIG[i].goRight}
+                duration={ROW_CONFIG[i].duration}
+                bgColor={colors.primaryLight}
+              />
             ))}
             <LinearGradient
               colors={['transparent', colors.background]}
-              style={styles.mosaicFade}
+              style={[styles.mosaicFade, { height: tileSize * 1.4 }]}
               pointerEvents="none"
             />
           </View>
@@ -148,52 +223,27 @@ export function SignUpScreen({ navigation }: Props) {
               </Text>
             </Pressable>
           </Animated.View>
-
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
-const NUM_COLS = 4;
-const TILE_GAP = 7;
-const MOSAIC_PAD = spacing.sm;
-
-function createStyles(colors: ColorPalette, screenWidth: number) {
-  const tileSize = (screenWidth - MOSAIC_PAD * 2 - TILE_GAP * (NUM_COLS - 1)) / NUM_COLS;
-
+function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
+    container: { flex: 1, backgroundColor: colors.background },
     flex: { flex: 1 },
     scroll: { flexGrow: 1 },
 
     mosaic: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: TILE_GAP,
-      paddingHorizontal: MOSAIC_PAD,
-      paddingTop: MOSAIC_PAD,
-    },
-    tile: {
-      width: tileSize,
-      height: tileSize,
-      borderRadius: radius.lg,
-      backgroundColor: colors.primaryLight,
       overflow: 'hidden',
-    },
-    tileImage: {
-      width: '100%',
-      height: '100%',
+      paddingTop: TILE_GAP,
     },
     mosaicFade: {
       position: 'absolute',
       bottom: 0,
       left: 0,
       right: 0,
-      height: tileSize * 1.1,
     },
 
     brand: {
@@ -211,9 +261,7 @@ function createStyles(colors: ColorPalette, screenWidth: number) {
       justifyContent: 'center',
       marginBottom: spacing.xs,
     },
-    logoEmoji: {
-      fontSize: 24,
-    },
+    logoEmoji: { fontSize: 24 },
     brandName: {
       fontSize: 26,
       fontWeight: '800',
@@ -245,13 +293,7 @@ function createStyles(colors: ColorPalette, screenWidth: number) {
       alignItems: 'center',
       paddingTop: spacing.xs,
     },
-    linkText: {
-      fontSize: 14,
-      color: colors.textMuted,
-    },
-    linkAccent: {
-      color: colors.primary,
-      fontWeight: '700',
-    },
+    linkText: { fontSize: 14, color: colors.textMuted },
+    linkAccent: { color: colors.primary, fontWeight: '700' },
   });
 }

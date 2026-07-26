@@ -3,6 +3,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
+  Easing,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -29,7 +30,7 @@ function ci(filename: string) {
   return `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(filename)}?width=200`;
 }
 
-const TILE_IMAGES = [
+const ALL_IMAGES = [
   ci('Red Apple.jpg'),
   ci('Broccoli and cross section edit.jpg'),
   ci('Tomato je.jpg'),
@@ -48,10 +49,81 @@ const TILE_IMAGES = [
   ci('Pineapple and cross section.jpg'),
 ];
 
+// 4 rows of 4 images each
+const ROWS = [
+  ALL_IMAGES.slice(0, 4),
+  ALL_IMAGES.slice(4, 8),
+  ALL_IMAGES.slice(8, 12),
+  ALL_IMAGES.slice(12, 16),
+];
+
+// Alternating directions, different speeds per row
+const ROW_CONFIG = [
+  { goRight: false, duration: 18000 },
+  { goRight: true,  duration: 14000 },
+  { goRight: false, duration: 22000 },
+  { goRight: true,  duration: 16000 },
+];
+
+const TILE_GAP = 8;
+const NUM_COLS = 4;
+
+type ScrollRowProps = {
+  images: string[];
+  tileSize: number;
+  goRight: boolean;
+  duration: number;
+  bgColor: string;
+};
+
+function ScrollRow({ images, tileSize, goRight, duration, bgColor }: ScrollRowProps) {
+  // Each row doubles its images so the loop is seamless:
+  // goRight=false (left scroll): 0 → -singleWidth, reset to 0
+  // goRight=true  (right scroll): -singleWidth → 0, reset to -singleWidth
+  const singleWidth = images.length * (tileSize + TILE_GAP);
+  const translateX = useRef(new Animated.Value(goRight ? -singleWidth : 0)).current;
+
+  useEffect(() => {
+    const anim = Animated.loop(
+      Animated.timing(translateX, {
+        toValue: goRight ? 0 : -singleWidth,
+        duration,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }),
+    );
+    anim.start();
+    return () => anim.stop();
+  }, []);
+
+  const doubled = [...images, ...images];
+
+  return (
+    <Animated.View style={{ flexDirection: 'row', transform: [{ translateX }], marginBottom: TILE_GAP }}>
+      {doubled.map((uri, i) => (
+        <View
+          key={i}
+          style={{
+            width: tileSize,
+            height: tileSize,
+            borderRadius: radius.lg,
+            backgroundColor: bgColor,
+            overflow: 'hidden',
+            marginRight: TILE_GAP,
+          }}
+        >
+          <Image source={{ uri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+        </View>
+      ))}
+    </Animated.View>
+  );
+}
+
 export function LoginScreen({ navigation }: Props) {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
-  const styles = useMemo(() => createStyles(colors, width), [colors, width]);
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const tileSize = Math.floor((width - TILE_GAP * (NUM_COLS + 1)) / NUM_COLS);
   const { sendMagicLink } = useAuth();
 
   const [email, setEmail] = useState('');
@@ -90,16 +162,21 @@ export function LoginScreen({ navigation }: Props) {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Product mosaic */}
+          {/* Scrolling product mosaic */}
           <View style={styles.mosaic}>
-            {TILE_IMAGES.map((uri, i) => (
-              <View key={i} style={styles.tile}>
-                <Image source={{ uri }} style={styles.tileImage} resizeMode="cover" />
-              </View>
+            {ROWS.map((rowImages, i) => (
+              <ScrollRow
+                key={i}
+                images={rowImages}
+                tileSize={tileSize}
+                goRight={ROW_CONFIG[i].goRight}
+                duration={ROW_CONFIG[i].duration}
+                bgColor={colors.primaryLight}
+              />
             ))}
             <LinearGradient
               colors={['transparent', colors.background]}
-              style={styles.mosaicFade}
+              style={[styles.mosaicFade, { height: tileSize * 1.4 }]}
               pointerEvents="none"
             />
           </View>
@@ -143,42 +220,21 @@ export function LoginScreen({ navigation }: Props) {
   );
 }
 
-const NUM_COLS = 4;
-const TILE_GAP = 7;
-const MOSAIC_PAD = spacing.sm;
-
-function createStyles(colors: ColorPalette, screenWidth: number) {
-  const tileSize = (screenWidth - MOSAIC_PAD * 2 - TILE_GAP * (NUM_COLS - 1)) / NUM_COLS;
-
+function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.background },
     flex: { flex: 1 },
     scroll: { flexGrow: 1 },
 
     mosaic: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: TILE_GAP,
-      paddingHorizontal: MOSAIC_PAD,
-      paddingTop: MOSAIC_PAD,
-    },
-    tile: {
-      width: tileSize,
-      height: tileSize,
-      borderRadius: radius.lg,
-      backgroundColor: colors.primaryLight,
       overflow: 'hidden',
-    },
-    tileImage: {
-      width: '100%',
-      height: '100%',
+      paddingTop: TILE_GAP,
     },
     mosaicFade: {
       position: 'absolute',
       bottom: 0,
       left: 0,
       right: 0,
-      height: tileSize * 1.2,
     },
 
     brand: {
