@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppHeader } from '../components/AppHeader';
+import { ScreenContainer } from '../components/ScreenContainer';
 import { RootStackParamList } from '../navigation/types';
 import { useTheme } from '../state/ThemeContext';
 import { ColorPalette, radius, spacing } from '../theme';
@@ -70,6 +71,7 @@ export function OrderTrackingScreen({ navigation, route }: Props) {
     <SafeAreaView style={styles.container} edges={['top']}>
       <AppHeader title={`Order #${orderId}`} onBack={() => navigation.goBack()} />
 
+      <ScreenContainer>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
 
         {/* Live badge */}
@@ -183,6 +185,7 @@ export function OrderTrackingScreen({ navigation, route }: Props) {
         </View>
 
       </ScrollView>
+      </ScreenContainer>
     </SafeAreaView>
   );
 }

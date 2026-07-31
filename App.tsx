@@ -2,7 +2,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { Animated, Platform, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SidePanel } from './src/components/SidePanel';
@@ -27,9 +27,15 @@ import { SavingsReportScreen } from './src/screens/SavingsReportScreen';
 import { SearchScreen } from './src/screens/SearchScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { SignUpScreen } from './src/screens/SignUpScreen';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CheckoutScreen } from './src/screens/CheckoutScreen';
+import { NotificationsScreen } from './src/screens/NotificationsScreen';
 import { OffersScreen } from './src/screens/OffersScreen';
+import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { OrderTrackingScreen } from './src/screens/OrderTrackingScreen';
+import { WalletScreen } from './src/screens/WalletScreen';
+import { WishlistScreen } from './src/screens/WishlistScreen';
+import { WishlistProvider } from './src/state/WishlistContext';
 import { DeliveryAccountScreen } from './src/screens/delivery/DeliveryAccountScreen';
 import { DeliveryEarningsScreen } from './src/screens/delivery/DeliveryEarningsScreen';
 import { DeliveryOrdersScreen } from './src/screens/delivery/DeliveryOrdersScreen';
@@ -241,12 +247,23 @@ const SKIP_AUTH_FOR_PREVIEW = true;
 function RootNavigator() {
   const { session, isLoading } = useAuth();
   const { isDeliveryMode } = useDeliveryMode();
+  const [onboardingChecked, setOnboardingChecked] = React.useState(false);
+  const [needsOnboarding, setNeedsOnboarding] = React.useState(false);
 
-  if (isLoading) return null;
+  React.useEffect(() => {
+    AsyncStorage.getItem('onboarding_seen').then(val => {
+      setNeedsOnboarding(!val);
+      setOnboardingChecked(true);
+    });
+  }, []);
+
+  if (isLoading || !onboardingChecked) return null;
 
   return (
     <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
-      {!session && !SKIP_AUTH_FOR_PREVIEW ? (
+      {needsOnboarding ? (
+        <Stack.Screen name="Onboarding" component={OnboardingScreen} />
+      ) : !session && !SKIP_AUTH_FOR_PREVIEW ? (
         <>
           <Stack.Screen name="Login" component={LoginScreen} />
           <Stack.Screen name="SignUp" component={SignUpScreen} />
@@ -272,6 +289,10 @@ function RootNavigator() {
           <Stack.Screen name="Payments" component={PaymentsScreen} />
           <Stack.Screen name="SavingsReport" component={SavingsReportScreen} />
           <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} />
+          <Stack.Screen name="Wishlist" component={WishlistScreen} />
+          <Stack.Screen name="Notifications" component={NotificationsScreen} />
+          <Stack.Screen name="Wallet" component={WalletScreen} />
+          <Stack.Screen name="Onboarding" component={OnboardingScreen} />
         </>
       )}
     </Stack.Navigator>
@@ -296,6 +317,7 @@ function AppContent() {
     <AuthProvider>
       <UserProfileProvider>
         <DeliveryModeProvider>
+        <WishlistProvider>
         <CatalogProvider>
           <CartProvider>
             <LocationProvider>
@@ -309,6 +331,7 @@ function AppContent() {
             <StatusBar style={isDark ? 'light' : 'dark'} />
           </CartProvider>
         </CatalogProvider>
+        </WishlistProvider>
         </DeliveryModeProvider>
       </UserProfileProvider>
     </AuthProvider>

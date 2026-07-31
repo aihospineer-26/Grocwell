@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppHeader } from '../components/AppHeader';
+import { ScreenContainer } from '../components/ScreenContainer';
 import { RootStackParamList } from '../navigation/types';
 import { placeOrder } from '../services/orders';
 import { useCart } from '../state/CartContext';
@@ -72,7 +73,7 @@ export function CheckoutScreen({ navigation }: Props) {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <AppHeader title="Checkout" onBack={() => navigation.goBack()} />
-
+      <ScreenContainer>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
 
         {/* Delivery address */}
@@ -183,6 +184,7 @@ export function CheckoutScreen({ navigation }: Props) {
         </View>
 
       </ScrollView>
+      </ScreenContainer>
 
       <View style={styles.footer}>
         {error ? <Text style={styles.errorText}>{error}</Text> : null}

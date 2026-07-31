@@ -20,6 +20,13 @@ const SUBSCRIPTIONS = [
   { id: '2', name: 'Weekly Fruit Basket', freq: 'Every Sunday', price: 299, mrp: 499 },
 ];
 
+const QUICK_LINKS = [
+  { id: 'wishlist', label: 'Saved Items', icon: '❤️', screen: 'Wishlist' as const },
+  { id: 'wallet', label: 'Grocwell Wallet', icon: '💰', screen: 'Wallet' as const },
+  { id: 'notifications', label: 'Notifications', icon: '🔔', screen: 'Notifications' as const },
+  { id: 'orders', label: 'My Orders', icon: '📦', screen: 'Orders' as const },
+];
+
 const SETTINGS = [
   { id: 'addresses', label: 'Delivery Addresses', icon: '📍', screen: 'Addresses' as const },
   { id: 'payments', label: 'Payment Methods', icon: '💳', screen: 'Payments' as const },
@@ -90,6 +97,20 @@ export function AccountScreen({ navigation }: Props) {
             <Text style={styles.insightSavedAmount}>₹347</Text>
             <Text style={styles.insightSavedLabel}> vs market</Text>
           </View>
+        </View>
+
+        {/* Quick links grid */}
+        <View style={styles.quickGrid}>
+          {QUICK_LINKS.map(link => (
+            <Pressable
+              key={link.id}
+              style={styles.quickItem}
+              onPress={() => (navigation as any).navigate(link.screen)}
+            >
+              <Text style={styles.quickIcon}>{link.icon}</Text>
+              <Text style={styles.quickLabel}>{link.label}</Text>
+            </Pressable>
+          ))}
         </View>
 
         {/* My Subscriptions */}
@@ -268,6 +289,24 @@ function createStyles(colors: ColorPalette) {
       backgroundColor: colors.border,
       marginVertical: spacing.xs,
     },
+    /* ── Quick links ── */
+    quickGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: spacing.sm,
+    },
+    quickItem: {
+      width: '47.5%',
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: spacing.md,
+      alignItems: 'center',
+      gap: spacing.xs,
+    },
+    quickIcon: { fontSize: 26 },
+    quickLabel: { fontSize: 13, fontWeight: '600', color: colors.text, textAlign: 'center' },
     /* ── AI Insight ── */
     insightCard: {
       backgroundColor: colors.surface,

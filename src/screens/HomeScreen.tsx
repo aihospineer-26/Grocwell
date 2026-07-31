@@ -18,6 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppHeader } from '../components/AppHeader';
 import { CartSummaryBar } from '../components/CartSummaryBar';
 import { CategoryItem } from '../components/CategoryItem';
+import { ProductCardSkeleton } from '../components/Skeleton';
 import { ProductCard } from '../components/ProductCard';
 import { PromoBanner } from '../components/PromoBanner';
 import { MainTabParamList, RootStackParamList } from '../navigation/types';
@@ -90,11 +91,15 @@ export function HomeScreen({ navigation }: Props) {
 
   if (isLoading) {
     return (
-      <SafeAreaView style={[styles.container, styles.centered]} edges={['top']}>
-        <View style={styles.greenTop}>
-          <AppHeader />
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <View style={styles.greenTop}><AppHeader /></View>
+        <View style={styles.skeletonGrid}>
+          {Array.from({ length: columns * 2 }).map((_, i) => (
+            <View key={i} style={{ width: `${100 / columns - 2}%` as any }}>
+              <ProductCardSkeleton />
+            </View>
+          ))}
         </View>
-        <ActivityIndicator color={colors.primary} style={{ marginTop: 48 }} />
       </SafeAreaView>
     );
   }
@@ -303,6 +308,13 @@ function createStyles(colors: ColorPalette) {
       alignItems: 'center',
       justifyContent: 'center',
     },
+    skeletonGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      padding: spacing.lg,
+      gap: spacing.md,
+    },
+    skeletonCell: { width: '47.5%' },
     /* ── Green header ── */
     greenTop: {
       backgroundColor: colors.primaryDark,

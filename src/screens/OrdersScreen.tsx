@@ -54,11 +54,17 @@ export function OrdersScreen({ navigation }: Props) {
         </View>
       ) : orders.length === 0 ? (
         <View style={styles.centered}>
-          <Text style={styles.centeredEmoji}>📦</Text>
-          <Text style={[typography.subheading, { marginTop: spacing.sm }]}>No orders yet</Text>
-          <Text style={[typography.body, { color: colors.textMuted, marginTop: spacing.xs, textAlign: 'center' }]}>
-            Your past orders will appear here.
+          <Text style={styles.centeredEmoji}>🛍️</Text>
+          <Text style={[typography.subheading, { marginTop: spacing.sm, fontSize: 20 }]}>No orders yet</Text>
+          <Text style={[typography.body, { color: colors.textMuted, marginTop: spacing.xs, textAlign: 'center', lineHeight: 20 }]}>
+            Your first order is one tap away. Fresh groceries in 10 minutes.
           </Text>
+          <Pressable
+            style={styles.emptyBtn}
+            onPress={() => navigation.navigate('MainTabs', { screen: 'Home' })}
+          >
+            <Text style={styles.emptyBtnText}>Start Shopping</Text>
+          </Pressable>
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
@@ -113,8 +119,16 @@ function createStyles(colors: ColorPalette) {
       paddingHorizontal: spacing.xl,
     },
     centeredEmoji: {
-      fontSize: 52,
+      fontSize: 64,
     },
+    emptyBtn: {
+      marginTop: spacing.md,
+      backgroundColor: colors.primary,
+      borderRadius: radius.full,
+      paddingVertical: spacing.sm,
+      paddingHorizontal: spacing.xl,
+    },
+    emptyBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
     content: {
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.md,
