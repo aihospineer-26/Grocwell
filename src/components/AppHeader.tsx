@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useDeliveryMode } from '../state/DeliveryModeContext';
 import { useLocation } from '../state/LocationContext';
 import { useSidePanel } from '../state/SidePanelContext';
 import { useTheme } from '../state/ThemeContext';
@@ -15,17 +16,27 @@ export function AppHeader({ title, onBack }: AppHeaderProps) {
   const { open } = useSidePanel();
   const { address } = useLocation();
   const { colors } = useTheme();
+  const { isDeliveryMode, canAccessDeliveryMode, toggleDeliveryMode } = useDeliveryMode();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [locationOpen, setLocationOpen] = useState(false);
+  const [comingSoonVisible, setComingSoonVisible] = useState(false);
+
+  const handleDeliveryToggle = () => {
+    if (canAccessDeliveryMode) {
+      toggleDeliveryMode();
+    } else {
+      setComingSoonVisible(true);
+    }
+  };
 
   if (onBack) {
     return (
       <View style={styles.container}>
-        <Pressable onPress={onBack} style={styles.backButton} hitSlop={8}>
+        <Pressable onPress={onBack} style={styles.iconButton} hitSlop={8}>
           <Text style={styles.backIcon}>←</Text>
         </Pressable>
         <Text style={styles.titleText} numberOfLines={1}>{title}</Text>
-        <View style={styles.backButton} />
+        <View style={styles.iconButton} />
       </View>
     );
   }
@@ -51,12 +62,40 @@ export function AppHeader({ title, onBack }: AppHeaderProps) {
       )}
 
       <View style={styles.right}>
-        <Pressable style={styles.menuButton} onPress={open} hitSlop={8}>
+        <Pressable
+          style={[styles.iconButton, isDeliveryMode && styles.deliveryActiveButton]}
+          onPress={handleDeliveryToggle}
+          hitSlop={8}
+        >
+          <Text style={styles.menuIcon}>{isDeliveryMode ? '🏠' : '🚴'}</Text>
+        </Pressable>
+        <Pressable style={styles.iconButton} onPress={open} hitSlop={8}>
           <Text style={styles.menuIcon}>☰</Text>
         </Pressable>
       </View>
 
       <LocationPickerModal visible={locationOpen} onClose={() => setLocationOpen(false)} />
+
+      <Modal
+        visible={comingSoonVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setComingSoonVisible(false)}
+      >
+        <Pressable style={styles.modalBackdrop} onPress={() => setComingSoonVisible(false)}>
+          <Pressable style={styles.modalSheet} onPress={e => e.stopPropagation()}>
+            <View style={styles.modalHandle} />
+            <Text style={styles.modalEmoji}>🚴</Text>
+            <Text style={styles.modalTitle}>Delivery Partner Mode</Text>
+            <Text style={styles.modalDesc}>
+              This feature is coming soon. Sign up as a delivery partner to get early access and start earning.
+            </Text>
+            <Pressable style={styles.modalButton} onPress={() => setComingSoonVisible(false)}>
+              <Text style={styles.modalButtonText}>Got it</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -88,27 +127,11 @@ function createStyles(colors: ColorPalette) {
       gap: 3,
       marginBottom: 3,
     },
-    etaFlash: {
-      fontSize: 12,
-    },
-    etaLabel: {
-      fontSize: 12,
-      color: 'rgba(255,255,255,0.82)',
-      fontWeight: '500',
-    },
-    etaTime: {
-      fontSize: 12,
-      color: '#FCD535',
-      fontWeight: '800',
-    },
-    locationRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 3,
-    },
-    pinIcon: {
-      fontSize: 13,
-    },
+    etaFlash: { fontSize: 12 },
+    etaLabel: { fontSize: 12, color: 'rgba(255,255,255,0.82)', fontWeight: '500' },
+    etaTime: { fontSize: 12, color: '#FCD535', fontWeight: '800' },
+    locationRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+    pinIcon: { fontSize: 13 },
     addressLabel: {
       fontSize: 16,
       fontWeight: '700',
@@ -118,8 +141,9 @@ function createStyles(colors: ColorPalette) {
     right: {
       flexDirection: 'row',
       alignItems: 'center',
+      gap: spacing.xs,
     },
-    menuButton: {
+    iconButton: {
       width: 36,
       height: 36,
       borderRadius: radius.full,
@@ -127,23 +151,57 @@ function createStyles(colors: ColorPalette) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    menuIcon: {
-      fontSize: 18,
-      color: '#FFFFFF',
+    deliveryActiveButton: {
+      backgroundColor: '#F07A1C',
     },
-    backButton: {
-      width: 36,
-      height: 36,
-      borderRadius: radius.full,
-      backgroundColor: 'rgba(255,255,255,0.15)',
+    menuIcon: { fontSize: 18, color: '#FFFFFF' },
+    backIcon: { fontSize: 20, color: '#FFFFFF', fontWeight: '700', lineHeight: 24 },
+
+    modalBackdrop: {
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.45)',
+      justifyContent: 'flex-end',
+    },
+    modalSheet: {
+      backgroundColor: colors.surface,
+      borderTopLeftRadius: radius.xl,
+      borderTopRightRadius: radius.xl,
+      padding: spacing.xl,
+      paddingBottom: spacing.xxl,
       alignItems: 'center',
-      justifyContent: 'center',
+      gap: spacing.md,
     },
-    backIcon: {
+    modalHandle: {
+      width: 40,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: colors.border,
+      marginBottom: spacing.sm,
+    },
+    modalEmoji: { fontSize: 48 },
+    modalTitle: {
       fontSize: 20,
-      color: '#FFFFFF',
+      fontWeight: '800',
+      color: colors.text,
+    },
+    modalDesc: {
+      fontSize: 14,
+      color: colors.textMuted,
+      textAlign: 'center',
+      lineHeight: 21,
+      paddingHorizontal: spacing.lg,
+    },
+    modalButton: {
+      marginTop: spacing.sm,
+      backgroundColor: colors.primary,
+      borderRadius: radius.lg,
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.xxl,
+    },
+    modalButtonText: {
+      fontSize: 15,
       fontWeight: '700',
-      lineHeight: 24,
+      color: '#FFFFFF',
     },
   });
 }

@@ -3,7 +3,7 @@ export type Order = {
   date: string;
   itemCount: number;
   total: number;
-  status: 'Delivered' | 'Cancelled';
+  status: 'Delivered' | 'Cancelled' | 'Processing' | 'Out for Delivery';
 };
 
 export const orders: Order[] = [

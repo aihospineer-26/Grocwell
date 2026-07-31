@@ -18,7 +18,6 @@ import { Card } from '../components/Card';
 import { CartLineItem } from '../components/CartLineItem';
 import { MainTabParamList, RootStackParamList } from '../navigation/types';
 import { ProductWithStock } from '../services/catalog';
-import { placeOrder } from '../services/orders';
 import { useCart } from '../state/CartContext';
 import { useCatalog } from '../state/CatalogContext';
 import { useLocation } from '../state/LocationContext';
@@ -87,14 +86,13 @@ function RemovableItem({ product, index, onRemoveComplete }: RemovableItemProps)
 }
 
 export function CartScreen({ navigation }: Props) {
-  const { quantities, totalItems, totalPrice, clearCart } = useCart();
-  const { products, refetchProducts } = useCatalog();
+  const { quantities, totalItems, totalPrice } = useCart();
+  const { products } = useCatalog();
   const { address } = useLocation();
   const { colors, typography } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const cartProducts = products.filter((p) => (quantities[p.id] ?? 0) > 0);
 
-  const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
   const [coupon, setCoupon] = useState('');
 
@@ -143,24 +141,13 @@ export function CartScreen({ navigation }: Props) {
     }
   }, []);
 
-  const handlePlaceOrder = async () => {
+  const handlePlaceOrder = () => {
     if (!hasAddress) {
       setOrderError('Please add a delivery address before placing an order.');
       return;
     }
     setOrderError(null);
-    setIsPlacingOrder(true);
-    try {
-      const items = Object.entries(quantities).map(([productId, qty]) => ({ productId, qty }));
-      await placeOrder(items);
-      await refetchProducts();
-      clearCart();
-      navigation.navigate('OrderConfirmation');
-    } catch (err) {
-      setOrderError(err instanceof Error ? err.message : 'Could not place order. Please try again.');
-    } finally {
-      setIsPlacingOrder(false);
-    }
+    navigation.navigate('Checkout');
   };
 
   return (
@@ -292,7 +279,7 @@ export function CartScreen({ navigation }: Props) {
           {orderError ? <Text style={styles.error}>{orderError}</Text> : null}
           <Animated.View style={{ transform: [{ scale: ctaPulse }] }}>
             <Button
-              label={isPlacingOrder ? 'Placing Order...' : `Place Order · ₹${totalPrice + actualDeliveryFee}`}
+              label={`Proceed to Checkout · ₹${totalPrice + actualDeliveryFee}`}
               onPress={handlePlaceOrder}
             />
           </Animated.View>

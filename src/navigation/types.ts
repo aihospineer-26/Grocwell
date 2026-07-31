@@ -7,14 +7,24 @@ export type MainTabParamList = {
   Account: undefined;
 };
 
+export type DeliveryTabParamList = {
+  DeliveryOrders: undefined;
+  DeliveryEarnings: undefined;
+  DeliveryAccount: undefined;
+};
+
 export type RootStackParamList = {
   Login: undefined;
   SignUp: undefined;
   CheckEmail: { email: string };
   MainTabs: NavigatorScreenParams<MainTabParamList> | undefined;
+  DeliveryTabs: NavigatorScreenParams<DeliveryTabParamList> | undefined;
   Category: { categoryId: string; categoryName: string };
   ProductDetail: { productId: string };
   OrderConfirmation: undefined;
+  Checkout: undefined;
+  OrderTracking: { orderId: string; status: string };
+  Offers: undefined;
   Profile: undefined;
   Settings: undefined;
   CustomerSupport: undefined;

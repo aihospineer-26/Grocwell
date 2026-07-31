@@ -161,16 +161,16 @@ export function HomeScreen({ navigation }: Props) {
             {!search ? (
               <>
                 {/* Flash Sale Card */}
-                <View style={styles.flashCard}>
+                <Pressable style={styles.flashCard} onPress={() => navigation.navigate('Offers')}>
                   <View style={styles.flashCardContent}>
                     <Text style={styles.flashEyebrow}>Flash Sale Ending in</Text>
                     <Animated.Text style={[styles.flashCountdown, { transform: [{ scale: flashPulse }] }]}>
                       {flashLabel}
                     </Animated.Text>
-                    <Text style={styles.flashSub}>Up to 40% off on selected items</Text>
+                    <Text style={styles.flashSub}>Up to 40% off · Tap to see all deals →</Text>
                   </View>
                   <Text style={styles.flashBolt}>⚡</Text>
-                </View>
+                </Pressable>
 
                 {/* Promo Banner */}
                 <View style={styles.bannerWrap}>

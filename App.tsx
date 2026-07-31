@@ -3,11 +3,11 @@ import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef } from 'react';
-import { Animated, Text } from 'react-native';
+import { Animated, Platform, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SidePanel } from './src/components/SidePanel';
 import { navigationRef } from './src/navigation/navigationRef';
-import { MainTabParamList, RootStackParamList } from './src/navigation/types';
+import { DeliveryTabParamList, MainTabParamList, RootStackParamList } from './src/navigation/types';
 import { AccountScreen } from './src/screens/AccountScreen';
 import { AddressesScreen } from './src/screens/AddressesScreen';
 import { CartScreen } from './src/screens/CartScreen';
@@ -27,9 +27,16 @@ import { SavingsReportScreen } from './src/screens/SavingsReportScreen';
 import { SearchScreen } from './src/screens/SearchScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { SignUpScreen } from './src/screens/SignUpScreen';
+import { CheckoutScreen } from './src/screens/CheckoutScreen';
+import { OffersScreen } from './src/screens/OffersScreen';
+import { OrderTrackingScreen } from './src/screens/OrderTrackingScreen';
+import { DeliveryAccountScreen } from './src/screens/delivery/DeliveryAccountScreen';
+import { DeliveryEarningsScreen } from './src/screens/delivery/DeliveryEarningsScreen';
+import { DeliveryOrdersScreen } from './src/screens/delivery/DeliveryOrdersScreen';
 import { AuthProvider, useAuth } from './src/state/AuthContext';
 import { CartProvider, useCart } from './src/state/CartContext';
 import { CatalogProvider } from './src/state/CatalogContext';
+import { DeliveryModeProvider, useDeliveryMode } from './src/state/DeliveryModeContext';
 import { LocationProvider } from './src/state/LocationContext';
 import { SidePanelProvider } from './src/state/SidePanelContext';
 import { ThemeProvider, useTheme } from './src/state/ThemeContext';
@@ -37,6 +44,7 @@ import { UserProfileProvider } from './src/state/UserProfileContext';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
+const DeliveryTab = createBottomTabNavigator<DeliveryTabParamList>();
 
 const TAB_ICONS: Record<keyof MainTabParamList, string> = {
   Home: '🏠',
@@ -49,12 +57,13 @@ function TabIcon({ icon, focused }: { icon: string; focused: boolean }) {
   const scale = useRef(new Animated.Value(1)).current;
   const prevFocused = useRef(focused);
 
+  const nativeDriver = Platform.OS !== 'web';
   const bounce = useCallback(() => {
     Animated.sequence([
-      Animated.spring(scale, { toValue: 1.25, useNativeDriver: true, speed: 22, bounciness: 18 }),
-      Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 18 }),
+      Animated.spring(scale, { toValue: 1.25, useNativeDriver: nativeDriver, speed: 22, bounciness: 18 }),
+      Animated.spring(scale, { toValue: 1, useNativeDriver: nativeDriver, speed: 18 }),
     ]).start();
-  }, [scale]);
+  }, [scale, nativeDriver]);
 
   useEffect(() => {
     if (focused && !prevFocused.current) bounce();
@@ -74,12 +83,13 @@ function CartTabIcon({ focused }: { focused: boolean }) {
   const prevFocused = useRef(focused);
   const prevItems = useRef(totalItems);
 
+  const nativeDriver = Platform.OS !== 'web';
   const bounce = useCallback(() => {
     Animated.sequence([
-      Animated.spring(scale, { toValue: 1.28, useNativeDriver: true, speed: 22, bounciness: 18 }),
-      Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 18 }),
+      Animated.spring(scale, { toValue: 1.28, useNativeDriver: nativeDriver, speed: 22, bounciness: 18 }),
+      Animated.spring(scale, { toValue: 1, useNativeDriver: nativeDriver, speed: 18 }),
     ]).start();
-  }, [scale]);
+  }, [scale, nativeDriver]);
 
   useEffect(() => {
     if (focused && !prevFocused.current) bounce();
@@ -164,12 +174,73 @@ function MainTabs() {
   );
 }
 
+function DeliveryTabs() {
+  const { colors } = useTheme();
+  return (
+    <DeliveryTab.Navigator
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: '#F07A1C',
+        tabBarInactiveTintColor: colors.textMuted,
+        tabBarStyle: {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+          borderTopWidth: 1,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: -3 },
+          shadowOpacity: 0.08,
+          shadowRadius: 10,
+          elevation: 12,
+        },
+      }}
+    >
+      <DeliveryTab.Screen
+        name="DeliveryOrders"
+        component={DeliveryOrdersScreen}
+        options={{
+          tabBarIcon: ({ focused }) => (
+            <Animated.Text style={{ fontSize: 22, opacity: focused ? 1 : 0.5 }}>📦</Animated.Text>
+          ),
+          tabBarLabel: ({ focused, color }) => (
+            <Text style={{ fontSize: 11, color, fontWeight: focused ? '700' : '400', marginTop: -2 }}>Orders</Text>
+          ),
+        }}
+      />
+      <DeliveryTab.Screen
+        name="DeliveryEarnings"
+        component={DeliveryEarningsScreen}
+        options={{
+          tabBarIcon: ({ focused }) => (
+            <Animated.Text style={{ fontSize: 22, opacity: focused ? 1 : 0.5 }}>💰</Animated.Text>
+          ),
+          tabBarLabel: ({ focused, color }) => (
+            <Text style={{ fontSize: 11, color, fontWeight: focused ? '700' : '400', marginTop: -2 }}>Earnings</Text>
+          ),
+        }}
+      />
+      <DeliveryTab.Screen
+        name="DeliveryAccount"
+        component={DeliveryAccountScreen}
+        options={{
+          tabBarIcon: ({ focused }) => (
+            <Animated.Text style={{ fontSize: 22, opacity: focused ? 1 : 0.5 }}>👤</Animated.Text>
+          ),
+          tabBarLabel: ({ focused, color }) => (
+            <Text style={{ fontSize: 11, color, fontWeight: focused ? '700' : '400', marginTop: -2 }}>Account</Text>
+          ),
+        }}
+      />
+    </DeliveryTab.Navigator>
+  );
+}
+
 // TEMP: lets you preview the app without going through login.
 // Set to true to skip login during development, false to test the login screen.
-const SKIP_AUTH_FOR_PREVIEW = false;
+const SKIP_AUTH_FOR_PREVIEW = true;
 
 function RootNavigator() {
   const { session, isLoading } = useAuth();
+  const { isDeliveryMode } = useDeliveryMode();
 
   if (isLoading) return null;
 
@@ -181,12 +252,17 @@ function RootNavigator() {
           <Stack.Screen name="SignUp" component={SignUpScreen} />
           <Stack.Screen name="CheckEmail" component={CheckEmailScreen} />
         </>
+      ) : isDeliveryMode ? (
+        <Stack.Screen name="DeliveryTabs" component={DeliveryTabs} />
       ) : (
         <>
           <Stack.Screen name="MainTabs" component={MainTabs} />
           <Stack.Screen name="Category" component={CategoryScreen} />
           <Stack.Screen name="ProductDetail" component={ProductDetailScreen} />
           <Stack.Screen name="OrderConfirmation" component={OrderConfirmationScreen} />
+          <Stack.Screen name="Checkout" component={CheckoutScreen} />
+          <Stack.Screen name="OrderTracking" component={OrderTrackingScreen} />
+          <Stack.Screen name="Offers" component={OffersScreen} />
           <Stack.Screen name="Profile" component={ProfileScreen} />
           <Stack.Screen name="Settings" component={SettingsScreen} />
           <Stack.Screen name="CustomerSupport" component={CustomerSupportScreen} />
@@ -219,6 +295,7 @@ function AppContent() {
   return (
     <AuthProvider>
       <UserProfileProvider>
+        <DeliveryModeProvider>
         <CatalogProvider>
           <CartProvider>
             <LocationProvider>
@@ -232,6 +309,7 @@ function AppContent() {
             <StatusBar style={isDark ? 'light' : 'dark'} />
           </CartProvider>
         </CatalogProvider>
+        </DeliveryModeProvider>
       </UserProfileProvider>
     </AuthProvider>
   );

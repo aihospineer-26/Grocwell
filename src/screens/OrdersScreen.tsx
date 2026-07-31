@@ -68,7 +68,7 @@ export function OrdersScreen({ navigation }: Props) {
               <Pressable
                 key={order.id}
                 style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
-                onPress={() => navigation.navigate('OrderConfirmation')}
+                onPress={() => navigation.navigate('OrderTracking', { orderId: order.id, status: order.status })}
               >
                 <View style={styles.cardTop}>
                   <View style={styles.orderIdWrap}>
