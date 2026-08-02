@@ -9,6 +9,7 @@ type CatalogContextValue = {
   isLoading: boolean;
   error: string | null;
   refetchProducts: () => Promise<void>;
+  reload: () => void;
 };
 
 const CatalogContext = createContext<CatalogContextValue | null>(null);
@@ -19,7 +20,9 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const reload = useCallback(() => {
+    setIsLoading(true);
+    setError(null);
     Promise.all([fetchProducts(), fetchCategories()])
       .then(([productsData, categoriesData]) => {
         setProducts(productsData);
@@ -28,6 +31,10 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
       .catch((err) => setError(err instanceof Error ? err.message : 'Failed to load catalog'))
       .finally(() => setIsLoading(false));
   }, []);
+
+  useEffect(() => {
+    reload();
+  }, [reload]);
 
   const refetchProducts = useCallback(async () => {
     const productsData = await fetchProducts();
@@ -38,7 +45,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <CatalogContext.Provider
-      value={{ products, categories, getProductById, isLoading, error, refetchProducts }}
+      value={{ products, categories, getProductById, isLoading, error, refetchProducts, reload }}
     >
       {children}
     </CatalogContext.Provider>

@@ -18,14 +18,11 @@ import { Card } from '../components/Card';
 import { CartLineItem } from '../components/CartLineItem';
 import { MainTabParamList, RootStackParamList } from '../navigation/types';
 import { ProductWithStock } from '../services/catalog';
-import { useCart } from '../state/CartContext';
+import { DELIVERY_FEE, FREE_DELIVERY_THRESHOLD, useCart } from '../state/CartContext';
 import { useCatalog } from '../state/CatalogContext';
 import { useLocation } from '../state/LocationContext';
 import { useTheme } from '../state/ThemeContext';
 import { ColorPalette, radius, spacing } from '../theme';
-
-const DELIVERY_FEE = 20;
-const FREE_DELIVERY_THRESHOLD = 200;
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'Cart'>,
@@ -86,7 +83,17 @@ function RemovableItem({ product, index, onRemoveComplete }: RemovableItemProps)
 }
 
 export function CartScreen({ navigation }: Props) {
-  const { quantities, totalItems, totalPrice } = useCart();
+  const {
+    quantities,
+    totalItems,
+    totalPrice,
+    appliedCoupon,
+    applyCoupon,
+    removeCoupon,
+    discount,
+    deliveryFee,
+    grandTotal,
+  } = useCart();
   const { products } = useCatalog();
   const { address } = useLocation();
   const { colors, typography } = useTheme();
@@ -95,6 +102,18 @@ export function CartScreen({ navigation }: Props) {
 
   const [orderError, setOrderError] = useState<string | null>(null);
   const [coupon, setCoupon] = useState('');
+  const [couponError, setCouponError] = useState<string | null>(null);
+
+  const handleApplyCoupon = () => {
+    const result = applyCoupon(coupon);
+    setCouponError(result.ok ? null : result.message);
+    if (result.ok) setCoupon('');
+  };
+
+  const handleRemoveCoupon = () => {
+    removeCoupon();
+    setCouponError(null);
+  };
 
   /* displayItems lags cartProducts: keeps items in list while they animate out */
   const [displayItems, setDisplayItems] = useState<ProductWithStock[]>(cartProducts);
@@ -111,7 +130,6 @@ export function CartScreen({ navigation }: Props) {
   }, []);
 
   const hasAddress = address.id !== '';
-  const actualDeliveryFee = totalPrice >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE;
   const deliveryProgress = Math.min(totalPrice / FREE_DELIVERY_THRESHOLD, 1);
   const amountLeft = Math.max(FREE_DELIVERY_THRESHOLD - totalPrice, 0);
   const totalSavings = cartProducts.reduce((sum, p) => {
@@ -224,23 +242,45 @@ export function CartScreen({ navigation }: Props) {
           }
           ListFooterComponent={
             <Card style={styles.summaryCard}>
-              {/* Coupon input */}
-              <View style={styles.couponRow}>
-                <View style={styles.couponInput}>
-                  <Text style={styles.couponEmoji}>🏷️</Text>
-                  <TextInput
-                    style={styles.couponField}
-                    placeholder="Enter coupon code"
-                    placeholderTextColor={colors.textMuted}
-                    value={coupon}
-                    onChangeText={setCoupon}
-                    autoCapitalize="characters"
-                  />
+              {/* Coupon */}
+              {appliedCoupon ? (
+                <View style={styles.couponApplied}>
+                  <Text style={styles.couponAppliedEmoji}>🎟️</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.couponAppliedCode}>{appliedCoupon.code} applied</Text>
+                    <Text style={styles.couponAppliedSub}>{appliedCoupon.discount}</Text>
+                  </View>
+                  <Pressable onPress={handleRemoveCoupon} hitSlop={8}>
+                    <Text style={styles.couponRemove}>Remove</Text>
+                  </Pressable>
                 </View>
-                <Pressable style={styles.couponApply}>
-                  <Text style={styles.couponApplyText}>Apply</Text>
-                </Pressable>
-              </View>
+              ) : (
+                <>
+                  <View style={styles.couponRow}>
+                    <View style={[styles.couponInput, couponError && styles.couponInputError]}>
+                      <Text style={styles.couponEmoji}>🏷️</Text>
+                      <TextInput
+                        style={styles.couponField}
+                        placeholder="Enter coupon code"
+                        placeholderTextColor={colors.textMuted}
+                        value={coupon}
+                        onChangeText={(text) => {
+                          setCoupon(text);
+                          if (couponError) setCouponError(null);
+                        }}
+                        onSubmitEditing={handleApplyCoupon}
+                        autoCapitalize="characters"
+                        autoCorrect={false}
+                        returnKeyType="done"
+                      />
+                    </View>
+                    <Pressable style={styles.couponApply} onPress={handleApplyCoupon}>
+                      <Text style={styles.couponApplyText}>Apply</Text>
+                    </Pressable>
+                  </View>
+                  {couponError ? <Text style={styles.couponError}>{couponError}</Text> : null}
+                </>
+              )}
 
               <View style={styles.divider} />
 
@@ -248,20 +288,26 @@ export function CartScreen({ navigation }: Props) {
                 <Text style={typography.body}>Subtotal</Text>
                 <Text style={typography.body}>₹{totalPrice}</Text>
               </View>
+              {discount > 0 ? (
+                <View style={styles.summaryRow}>
+                  <Text style={styles.discountLabel}>Coupon discount</Text>
+                  <Text style={styles.discountValue}>− ₹{discount}</Text>
+                </View>
+              ) : null}
               <View style={styles.summaryRow}>
                 <Text style={typography.body}>Delivery Fee</Text>
-                {actualDeliveryFee === 0 ? (
+                {deliveryFee === 0 ? (
                   <View style={styles.freeDeliveryRow}>
                     <Text style={styles.freeDeliveryStrike}>₹{DELIVERY_FEE}</Text>
                     <Text style={styles.freeDeliveryLabel}>FREE</Text>
                   </View>
                 ) : (
-                  <Text style={typography.body}>₹{actualDeliveryFee}</Text>
+                  <Text style={typography.body}>₹{deliveryFee}</Text>
                 )}
               </View>
               <View style={[styles.summaryRow, styles.totalRow]}>
                 <Text style={typography.subheading}>Total</Text>
-                <Text style={typography.subheading}>₹{totalPrice + actualDeliveryFee}</Text>
+                <Text style={typography.subheading}>₹{grandTotal}</Text>
               </View>
 
               {totalSavings > 0 ? (
@@ -279,7 +325,7 @@ export function CartScreen({ navigation }: Props) {
           {orderError ? <Text style={styles.error}>{orderError}</Text> : null}
           <Animated.View style={{ transform: [{ scale: ctaPulse }] }}>
             <Button
-              label={`Proceed to Checkout · ₹${totalPrice + actualDeliveryFee}`}
+              label={`Proceed to Checkout · ₹${grandTotal}`}
               onPress={handlePlaceOrder}
             />
           </Animated.View>
@@ -385,6 +431,54 @@ function createStyles(colors: ColorPalette) {
       fontSize: 13,
       fontWeight: '700',
       color: colors.primary,
+    },
+    couponInputError: {
+      borderColor: colors.danger,
+    },
+    couponError: {
+      fontSize: 12,
+      color: colors.danger,
+      marginTop: -spacing.xs,
+    },
+    couponApplied: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      backgroundColor: colors.primaryLight,
+      borderRadius: radius.sm,
+      borderWidth: 1,
+      borderStyle: 'dashed',
+      borderColor: colors.primary,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: spacing.sm,
+    },
+    couponAppliedEmoji: {
+      fontSize: 16,
+    },
+    couponAppliedCode: {
+      fontSize: 13,
+      fontWeight: '800',
+      color: colors.primaryDark,
+    },
+    couponAppliedSub: {
+      fontSize: 11,
+      color: colors.primary,
+      fontWeight: '600',
+    },
+    couponRemove: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.danger,
+    },
+    discountLabel: {
+      fontSize: 14,
+      color: colors.primary,
+      fontWeight: '600',
+    },
+    discountValue: {
+      fontSize: 14,
+      color: colors.primary,
+      fontWeight: '700',
     },
     divider: {
       height: 1,

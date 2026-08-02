@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo } from 'react';
+import { usePersistedState } from '../hooks/usePersistedState';
 import { useAuth } from './AuthContext';
 
 export type UserRole = 'customer' | 'delivery' | 'admin';
@@ -12,7 +13,7 @@ export type UserProfile = {
 
 type UserProfileContextValue = {
   profile: UserProfile;
-  updateProfile: (updates: Partial<UserProfile>) => void;
+  updateProfile: (updates: Partial<Omit<UserProfile, 'role'>>) => void;
 };
 
 const DEMO_PROFILE: UserProfile = {
@@ -26,23 +27,31 @@ const UserProfileContext = createContext<UserProfileContextValue | null>(null);
 
 export function UserProfileProvider({ children }: { children: React.ReactNode }) {
   const { session } = useAuth();
-  const [profile, setProfile] = useState<UserProfile>(DEMO_PROFILE);
+  const [overrides, setOverrides] = usePersistedState<Partial<UserProfile>>('user_profile', {});
 
-  useEffect(() => {
-    if (session?.user) {
-      setProfile(prev => ({
-        ...prev,
-        email: session.user.email ?? prev.email,
-        name: session.user.user_metadata?.full_name ?? prev.name,
-        // app_metadata is server-set only — clients cannot forge this
-        role: (session.user.app_metadata?.role as UserRole) ?? 'customer',
-      }));
-    }
-  }, [session]);
+  /* Derived rather than synced: the user's saved edits win over session defaults,
+     but role always comes from server-set app_metadata and can never be forged. */
+  const profile = useMemo<UserProfile>(() => {
+    const user = session?.user;
+    return {
+      ...DEMO_PROFILE,
+      ...(user
+        ? {
+            email: user.email ?? DEMO_PROFILE.email,
+            name: user.user_metadata?.full_name ?? DEMO_PROFILE.name,
+          }
+        : {}),
+      ...overrides,
+      role: (user?.app_metadata?.role as UserRole) ?? 'customer',
+    };
+  }, [session, overrides]);
 
-  const updateProfile = (updates: Partial<UserProfile>) => {
-    setProfile(prev => ({ ...prev, ...updates }));
-  };
+  const updateProfile = useCallback(
+    (updates: Partial<Omit<UserProfile, 'role'>>) => {
+      setOverrides(prev => ({ ...prev, ...updates }));
+    },
+    [setOverrides],
+  );
 
   return (
     <UserProfileContext.Provider value={{ profile, updateProfile }}>

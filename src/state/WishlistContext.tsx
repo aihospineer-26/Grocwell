@@ -1,4 +1,5 @@
-import React, { createContext, useCallback, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext } from 'react';
+import { usePersistedState } from '../hooks/usePersistedState';
 
 type WishlistContextType = {
   wishlist: string[];
@@ -9,13 +10,13 @@ type WishlistContextType = {
 const WishlistContext = createContext<WishlistContextType | null>(null);
 
 export function WishlistProvider({ children }: { children: React.ReactNode }) {
-  const [wishlist, setWishlist] = useState<string[]>([]);
+  const [wishlist, setWishlist] = usePersistedState<string[]>('wishlist', []);
 
   const toggleWishlist = useCallback((productId: string) => {
     setWishlist(prev =>
       prev.includes(productId) ? prev.filter(id => id !== productId) : [...prev, productId],
     );
-  }, []);
+  }, [setWishlist]);
 
   const isWishlisted = useCallback((productId: string) => wishlist.includes(productId), [wishlist]);
 

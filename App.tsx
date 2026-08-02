@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef } from 'react';
 import { Animated, Platform, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { SidePanel } from './src/components/SidePanel';
 import { navigationRef } from './src/navigation/navigationRef';
 import { DeliveryTabParamList, MainTabParamList, RootStackParamList } from './src/navigation/types';
@@ -240,9 +241,10 @@ function DeliveryTabs() {
   );
 }
 
-// TEMP: lets you preview the app without going through login.
-// Set to true to skip login during development, false to test the login screen.
-const SKIP_AUTH_FOR_PREVIEW = true;
+// Skips login while running the dev server so the app can be previewed directly.
+// Tied to __DEV__ so a release build always enforces login, whatever this is set to.
+// Set to `false` when you want to test the login flow locally.
+const SKIP_AUTH_FOR_PREVIEW = __DEV__;
 
 function RootNavigator() {
   const { session, isLoading } = useAuth();
@@ -340,10 +342,12 @@ function AppContent() {
 
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <ThemeProvider>
-        <AppContent />
-      </ThemeProvider>
-    </SafeAreaProvider>
+    <ErrorBoundary>
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <AppContent />
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </ErrorBoundary>
   );
 }

@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppHeader } from '../components/AppHeader';
 import { COUPONS, DEAL_BANNERS, FLASH_DEALS } from '../data/offers';
 import { RootStackParamList } from '../navigation/types';
+import { useCart } from '../state/CartContext';
 import { useTheme } from '../state/ThemeContext';
 import { ColorPalette, radius, spacing } from '../theme';
 
@@ -31,13 +32,17 @@ function useCountdown(startSeconds: number) {
 }
 
 function CouponCard({ code, discount, description, validTill, color }: (typeof COUPONS)[0]) {
-  const [copied, setCopied] = useState(false);
   const { colors } = useTheme();
   const styles = useMemo(() => couponStyles(colors), [colors]);
+  const { applyCoupon, appliedCoupon } = useCart();
+  const [feedback, setFeedback] = useState<string | null>(null);
 
-  const handleCopy = () => {
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const isApplied = appliedCoupon?.code === code;
+
+  const handleApply = () => {
+    const result = applyCoupon(code);
+    setFeedback(result.ok ? null : result.message);
+    if (!result.ok) setTimeout(() => setFeedback(null), 3000);
   };
 
   return (
@@ -54,14 +59,16 @@ function CouponCard({ code, discount, description, validTill, color }: (typeof C
             <Text style={[styles.code, { color }]}>{code}</Text>
           </View>
           <Pressable
-            style={[styles.copyBtn, { backgroundColor: copied ? color : color + '18' }]}
-            onPress={handleCopy}
+            style={[styles.copyBtn, { backgroundColor: isApplied ? color : color + '18' }]}
+            onPress={handleApply}
+            disabled={isApplied}
           >
-            <Text style={[styles.copyText, { color: copied ? '#FFFFFF' : color }]}>
-              {copied ? '✓ Copied!' : 'Tap to Copy'}
+            <Text style={[styles.copyText, { color: isApplied ? '#FFFFFF' : color }]}>
+              {isApplied ? '✓ Applied' : 'Apply'}
             </Text>
           </Pressable>
         </View>
+        {feedback ? <Text style={styles.feedback}>{feedback}</Text> : null}
       </View>
     </View>
   );
@@ -96,6 +103,7 @@ const couponStyles = (colors: ColorPalette) => StyleSheet.create({
     paddingVertical: 6,
   },
   copyText: { fontSize: 12, fontWeight: '700' },
+  feedback: { fontSize: 12, color: colors.danger, marginTop: 2 },
 });
 
 export function OffersScreen({ navigation }: Props) {

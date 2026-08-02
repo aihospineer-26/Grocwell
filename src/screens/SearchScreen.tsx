@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ProductCard } from '../components/ProductCard';
+import { usePersistedState } from '../hooks/usePersistedState';
 import { MainTabParamList, RootStackParamList } from '../navigation/types';
 import { useCatalog } from '../state/CatalogContext';
 import { useTheme } from '../state/ThemeContext';
@@ -109,6 +110,13 @@ export function SearchScreen({ navigation }: Props) {
   const [isFocused, setIsFocused] = useState(false);
   const inputRef = useRef<TextInput>(null);
   const browseKey = useRef(0);
+  const [recent, setRecent] = usePersistedState<string[]>('recent_searches', []);
+
+  const rememberSearch = (term: string) => {
+    const trimmed = term.trim();
+    if (trimmed.length < 2) return;
+    setRecent(prev => [trimmed, ...prev.filter(r => r.toLowerCase() !== trimmed.toLowerCase())].slice(0, 8));
+  };
 
   const cardWidth = (width - spacing.lg * 2 - (columns - 1) * spacing.md) / columns;
   const catCardWidth = (width - spacing.lg * 2 - spacing.sm) / 2;
@@ -146,6 +154,7 @@ export function SearchScreen({ navigation }: Props) {
             onChangeText={setQuery}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
+            onSubmitEditing={() => rememberSearch(query)}
             autoCorrect={false}
             returnKeyType="search"
           />
@@ -208,14 +217,47 @@ export function SearchScreen({ navigation }: Props) {
       {/* ── Browse (no query/filter) ── */}
       {!showResults ? (
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.browseContent}>
+          {/* Recent searches */}
+          {recent.length > 0 && (
+            <>
+              <View style={styles.recentHeader}>
+                <Text style={styles.sectionLabel}>Recent searches</Text>
+                <Pressable onPress={() => setRecent([])} hitSlop={8}>
+                  <Text style={styles.recentClear}>Clear</Text>
+                </Pressable>
+              </View>
+              <View style={styles.recentWrap}>
+                {recent.map((term, i) => (
+                  <FadeIn key={term} index={i}>
+                    <Pressable style={styles.recentChip} onPress={() => setQuery(term)}>
+                      <Text style={styles.recentIcon}>🕘</Text>
+                      <Text style={styles.recentText}>{term}</Text>
+                      <Pressable
+                        hitSlop={8}
+                        onPress={() => setRecent(prev => prev.filter(r => r !== term))}
+                      >
+                        <Text style={styles.recentRemove}>✕</Text>
+                      </Pressable>
+                    </Pressable>
+                  </FadeIn>
+                ))}
+              </View>
+            </>
+          )}
+
           {/* Trending */}
-          <Text style={styles.sectionLabel}>Trending right now</Text>
+          <Text style={[styles.sectionLabel, recent.length > 0 && { marginTop: spacing.xl }]}>
+            Trending right now
+          </Text>
           <View style={styles.trendingWrap}>
             {TRENDING.map((t, i) => (
               <FadeIn key={t.label} index={i}>
                 <Pressable
                   style={styles.trendingChip}
-                  onPress={() => setQuery(t.label)}
+                  onPress={() => {
+                    setQuery(t.label);
+                    rememberSearch(t.label);
+                  }}
                 >
                   <Text style={styles.trendingEmoji}>{t.emoji}</Text>
                   <Text style={styles.trendingText}>{t.label}</Text>
@@ -266,7 +308,7 @@ export function SearchScreen({ navigation }: Props) {
             <Text style={styles.suggestLabel}>Try instead:</Text>
             <View style={styles.suggestChips}>
               {TRENDING.slice(0, 4).map(t => (
-                <Pressable key={t.label} style={styles.suggestChip} onPress={() => { clearAll(); setQuery(t.label); }}>
+                <Pressable key={t.label} style={styles.suggestChip} onPress={() => { clearAll(); setQuery(t.label); rememberSearch(t.label); }}>
                   <Text style={styles.suggestText}>{t.emoji} {t.label}</Text>
                 </Pressable>
               ))}
@@ -436,6 +478,49 @@ function createStyles(colors: ColorPalette) {
       color: colors.text,
       letterSpacing: 0.2,
       marginBottom: spacing.md,
+    },
+
+    /* Recent searches */
+    recentHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    recentClear: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.primary,
+      marginBottom: spacing.md,
+    },
+    recentWrap: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: spacing.sm,
+    },
+    recentChip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      backgroundColor: colors.surfaceMuted,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.full,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs + 2,
+    },
+    recentIcon: {
+      fontSize: 12,
+    },
+    recentText: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: colors.text,
+    },
+    recentRemove: {
+      fontSize: 11,
+      fontWeight: '800',
+      color: colors.textMuted,
+      paddingLeft: 2,
     },
 
     /* Trending */

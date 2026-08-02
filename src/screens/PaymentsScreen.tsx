@@ -12,13 +12,24 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppHeader } from '../components/AppHeader';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
+import { usePersistedState } from '../hooks/usePersistedState';
 import { RootStackParamList } from '../navigation/types';
 import { useTheme } from '../state/ThemeContext';
 import { ColorPalette, radius, spacing } from '../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Payments'>;
 
-const DEFAULT_METHODS = [
+type PaymentMethod = {
+  id: string;
+  emoji: string;
+  label: string;
+  detail: string;
+  isDefault: boolean;
+};
+
+/* Only the masked last-4 is ever stored; the typed card number stays in
+   transient state and is discarded on save. */
+const DEFAULT_METHODS: PaymentMethod[] = [
   { id: 'upi', emoji: '📱', label: 'UPI', detail: 'arjun@upi', isDefault: true },
   { id: 'card', emoji: '💳', label: 'Visa Card', detail: '•••• •••• •••• 4821', isDefault: false },
   { id: 'cod', emoji: '💵', label: 'Cash on Delivery', detail: 'Pay when it arrives', isDefault: false },
@@ -27,7 +38,7 @@ const DEFAULT_METHODS = [
 export function PaymentsScreen({ navigation }: Props) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [methods, setMethods] = useState(DEFAULT_METHODS);
+  const [methods, setMethods] = usePersistedState<PaymentMethod[]>('payment_methods', DEFAULT_METHODS);
   const [isAdding, setIsAdding] = useState(false);
   const [cardNumber, setCardNumber] = useState('');
   const [cardName, setCardName] = useState('');

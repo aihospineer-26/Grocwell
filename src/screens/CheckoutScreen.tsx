@@ -12,16 +12,13 @@ import { AppHeader } from '../components/AppHeader';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { RootStackParamList } from '../navigation/types';
 import { placeOrder } from '../services/orders';
-import { useCart } from '../state/CartContext';
+import { DELIVERY_FEE, useCart } from '../state/CartContext';
 import { useCatalog } from '../state/CatalogContext';
 import { useLocation } from '../state/LocationContext';
 import { useTheme } from '../state/ThemeContext';
 import { ColorPalette, radius, spacing } from '../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Checkout'>;
-
-const DELIVERY_FEE = 20;
-const FREE_DELIVERY_THRESHOLD = 200;
 
 const DELIVERY_SLOTS = [
   { id: 'asap', label: 'Express Delivery', sub: '10 – 15 minutes', icon: '⚡' },
@@ -41,7 +38,16 @@ const PAYMENT_METHODS: PaymentMethod[] = [
 export function CheckoutScreen({ navigation }: Props) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const { quantities, totalPrice, clearCart } = useCart();
+  const {
+    quantities,
+    totalItems,
+    totalPrice,
+    clearCart,
+    appliedCoupon,
+    discount,
+    deliveryFee,
+    grandTotal,
+  } = useCart();
   const { products, refetchProducts } = useCatalog();
   const { address } = useLocation();
 
@@ -51,15 +57,13 @@ export function CheckoutScreen({ navigation }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   const cartProducts = products.filter(p => (quantities[p.id] ?? 0) > 0);
-  const actualDeliveryFee = totalPrice >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE;
-  const grandTotal = totalPrice + actualDeliveryFee;
 
   const handlePlaceOrder = async () => {
     setError(null);
     setIsPlacing(true);
     try {
       const items = Object.entries(quantities).map(([productId, qty]) => ({ productId, qty }));
-      await placeOrder(items);
+      await placeOrder(items, { itemCount: totalItems, total: grandTotal });
       await refetchProducts();
       clearCart();
       navigation.navigate('OrderConfirmation');
@@ -162,15 +166,21 @@ export function CheckoutScreen({ navigation }: Props) {
               <Text style={styles.summaryRowLabel}>Subtotal</Text>
               <Text style={styles.summaryRowValue}>₹{totalPrice}</Text>
             </View>
+            {appliedCoupon && discount > 0 ? (
+              <View style={styles.summaryRow}>
+                <Text style={styles.discountLabel}>Coupon · {appliedCoupon.code}</Text>
+                <Text style={styles.discountValue}>− ₹{discount}</Text>
+              </View>
+            ) : null}
             <View style={styles.summaryRow}>
               <Text style={styles.summaryRowLabel}>Delivery Fee</Text>
-              {actualDeliveryFee === 0 ? (
+              {deliveryFee === 0 ? (
                 <View style={styles.freeRow}>
                   <Text style={styles.freeStrike}>₹{DELIVERY_FEE}</Text>
                   <Text style={styles.freeLabel}>FREE</Text>
                 </View>
               ) : (
-                <Text style={styles.summaryRowValue}>₹{actualDeliveryFee}</Text>
+                <Text style={styles.summaryRowValue}>₹{deliveryFee}</Text>
               )}
             </View>
 
@@ -282,6 +292,8 @@ function createStyles(colors: ColorPalette) {
     freeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
     freeStrike: { fontSize: 13, color: colors.textMuted, textDecorationLine: 'line-through' },
     freeLabel: { fontSize: 12, fontWeight: '700', color: colors.primary },
+    discountLabel: { fontSize: 14, color: colors.primary, fontWeight: '600' },
+    discountValue: { fontSize: 14, color: colors.primary, fontWeight: '700' },
     totalLabel: { fontSize: 16, fontWeight: '800', color: colors.text },
     totalValue: { fontSize: 16, fontWeight: '900', color: colors.primaryDark },
 

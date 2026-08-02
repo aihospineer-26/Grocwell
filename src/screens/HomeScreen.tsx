@@ -51,7 +51,7 @@ export function HomeScreen({ navigation }: Props) {
   const headerFade = useRef(new Animated.Value(0)).current;
   const { colors, typography } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const { products, categories, isLoading, error } = useCatalog();
+  const { products, categories, isLoading, error, reload } = useCatalog();
 
   useEffect(() => {
     /* Fade in header content on mount */
@@ -107,7 +107,14 @@ export function HomeScreen({ navigation }: Props) {
   if (error) {
     return (
       <SafeAreaView style={[styles.container, styles.centered]} edges={['top']}>
-        <Text style={typography.body}>Couldn't load products. Please try again later.</Text>
+        <Text style={styles.errorEmoji}>📡</Text>
+        <Text style={[typography.subheading, { marginTop: spacing.sm }]}>Couldn't load products</Text>
+        <Text style={[typography.body, styles.errorBody]}>
+          Check your internet connection and try again.
+        </Text>
+        <Pressable style={styles.retryBtn} onPress={reload}>
+          <Text style={styles.retryText}>Retry</Text>
+        </Pressable>
       </SafeAreaView>
     );
   }
@@ -307,7 +314,23 @@ function createStyles(colors: ColorPalette) {
     centered: {
       alignItems: 'center',
       justifyContent: 'center',
+      paddingHorizontal: spacing.xl,
     },
+    errorEmoji: { fontSize: 56 },
+    errorBody: {
+      color: colors.textMuted,
+      textAlign: 'center',
+      marginTop: spacing.xs,
+      lineHeight: 20,
+    },
+    retryBtn: {
+      marginTop: spacing.lg,
+      backgroundColor: colors.primary,
+      borderRadius: radius.full,
+      paddingVertical: spacing.sm,
+      paddingHorizontal: spacing.xl,
+    },
+    retryText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
     skeletonGrid: {
       flexDirection: 'row',
       flexWrap: 'wrap',

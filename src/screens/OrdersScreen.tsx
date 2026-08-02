@@ -1,6 +1,6 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppHeader } from '../components/AppHeader';
 import { Order } from '../data/orders';
@@ -23,15 +23,20 @@ export function OrdersScreen({ navigation }: Props) {
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(() => {
-    setIsLoading(true);
+  const load = useCallback((mode: 'initial' | 'refresh' = 'initial') => {
+    if (mode === 'refresh') setIsRefreshing(true);
+    else setIsLoading(true);
     setError(null);
     fetchOrders()
       .then(setOrders)
       .catch((err) => setError(err instanceof Error ? err.message : 'Failed to load orders'))
-      .finally(() => setIsLoading(false));
+      .finally(() => {
+        setIsLoading(false);
+        setIsRefreshing(false);
+      });
   }, []);
 
   useEffect(() => {
@@ -51,6 +56,12 @@ export function OrdersScreen({ navigation }: Props) {
           <Text style={[typography.body, { textAlign: 'center', marginTop: spacing.sm }]}>
             Couldn't load your orders.
           </Text>
+          <Text style={[typography.caption, { textAlign: 'center', marginTop: spacing.xs, color: colors.textMuted }]}>
+            Check your connection and try again.
+          </Text>
+          <Pressable style={styles.emptyBtn} onPress={() => load()}>
+            <Text style={styles.emptyBtnText}>Retry</Text>
+          </Pressable>
         </View>
       ) : orders.length === 0 ? (
         <View style={styles.centered}>
@@ -67,7 +78,17 @@ export function OrdersScreen({ navigation }: Props) {
           </Pressable>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefreshing}
+              onRefresh={() => load('refresh')}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+            />
+          }
+        >
           {orders.map((order) => {
             const cfg = STATUS_CONFIG[order.status] ?? STATUS_CONFIG.Processing;
             return (

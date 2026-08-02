@@ -1,10 +1,11 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppHeader } from '../components/AppHeader';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { AppNotification, MOCK_NOTIFICATIONS } from '../data/notifications';
+import { usePersistedState } from '../hooks/usePersistedState';
 import { RootStackParamList } from '../navigation/types';
 import { useTheme } from '../state/ThemeContext';
 import { ColorPalette, radius, spacing } from '../theme';
@@ -26,12 +27,20 @@ const TYPE_COLOR: Record<AppNotification['type'], string> = {
 export function NotificationsScreen({ navigation }: Props) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [notifications, setNotifications] = useState(MOCK_NOTIFICATIONS);
+  /* Only the read state is stored — the notification list itself will come from
+     the server later, and read IDs merge cleanly onto whatever it returns. */
+  const [readIds, setReadIds] = usePersistedState<string[]>('notifications_read', []);
+
+  const notifications = useMemo(
+    () => MOCK_NOTIFICATIONS.map(n => ({ ...n, read: n.read || readIds.includes(n.id) })),
+    [readIds],
+  );
 
   const unreadCount = notifications.filter(n => !n.read).length;
 
-  const markAllRead = () => setNotifications(prev => prev.map(n => ({ ...n, read: true })));
-  const markRead = (id: string) => setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
+  const markAllRead = () => setReadIds(MOCK_NOTIFICATIONS.map(n => n.id));
+  const markRead = (id: string) =>
+    setReadIds(prev => (prev.includes(id) ? prev : [...prev, id]));
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>

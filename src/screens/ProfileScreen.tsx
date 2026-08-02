@@ -40,6 +40,14 @@ export function ProfileScreen({ navigation }: Props) {
     .toUpperCase()
     .slice(0, 2);
 
+  /* Seeds from the current profile, which may have hydrated after first render */
+  const startEditing = () => {
+    setName(profile.name);
+    setEmail(profile.email);
+    setPhone(profile.phone);
+    setIsEditing(true);
+  };
+
   const handleSave = () => {
     if (!name.trim()) {
       Alert.alert('Name required', 'Please enter your name.');
@@ -72,7 +80,7 @@ export function ProfileScreen({ navigation }: Props) {
             <Text style={styles.avatarName}>{profile.name}</Text>
             <Text style={styles.avatarEmail}>{profile.email}</Text>
             {!isEditing && (
-              <Pressable style={styles.editChip} onPress={() => setIsEditing(true)}>
+              <Pressable style={styles.editChip} onPress={startEditing}>
                 <Text style={styles.editChipText}>✏️  Edit Profile</Text>
               </Pressable>
             )}

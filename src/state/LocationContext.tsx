@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { Address } from '../data/addresses';
+import { Address, MOCK_ADDRESSES } from '../data/addresses';
 import { deleteAddress, fetchAddresses, saveAddress, setDefaultAddress } from '../services/addresses';
 import { useAuth } from './AuthContext';
 
@@ -34,6 +34,8 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
 
   const refresh = useCallback(async () => {
     if (!session) {
+      setAddresses(MOCK_ADDRESSES);
+      setSelected(prev => prev ?? MOCK_ADDRESSES.find(a => a.isDefault) ?? MOCK_ADDRESSES[0] ?? null);
       setIsLoading(false);
       return;
     }
