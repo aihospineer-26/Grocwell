@@ -98,7 +98,13 @@ export function CartScreen({ navigation }: Props) {
   const { address } = useLocation();
   const { colors, typography } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const cartProducts = products.filter((p) => (quantities[p.id] ?? 0) > 0);
+  /* Memoized so the reference only changes when the cart actually changes —
+     the displayItems effect below depends on it and would otherwise re-run
+     (and re-set state) on every render, looping forever. */
+  const cartProducts = useMemo(
+    () => products.filter((p) => (quantities[p.id] ?? 0) > 0),
+    [products, quantities],
+  );
 
   const [orderError, setOrderError] = useState<string | null>(null);
   const [coupon, setCoupon] = useState('');

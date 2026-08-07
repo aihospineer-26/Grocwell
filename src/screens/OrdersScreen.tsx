@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppHeader } from '../components/AppHeader';
-import { Order } from '../data/orders';
+import { Order, OrderStatus, STATUS_LABEL } from '../data/orders';
 import { RootStackParamList } from '../navigation/types';
 import { fetchOrders } from '../services/orders';
 import { useTheme } from '../state/ThemeContext';
@@ -11,11 +11,13 @@ import { ColorPalette, radius, spacing } from '../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Orders'>;
 
-const STATUS_CONFIG: Record<string, { bg: string; text: string; icon: string }> = {
-  Delivered: { bg: '#E0F7EB', text: '#0D7A3E', icon: '✅' },
-  Cancelled: { bg: '#FEE2E2', text: '#DC2626', icon: '✕' },
-  'Out for Delivery': { bg: '#FEF3C7', text: '#D97706', icon: '🛵' },
-  Processing: { bg: '#EFF6FF', text: '#2563EB', icon: '⏳' },
+const STATUS_CONFIG: Record<OrderStatus, { bg: string; text: string; icon: string }> = {
+  placed: { bg: '#EFF6FF', text: '#2563EB', icon: '⏳' },
+  accepted: { bg: '#EFF6FF', text: '#2563EB', icon: '👍' },
+  packed: { bg: '#F3E8FF', text: '#7C3AED', icon: '📦' },
+  out_for_delivery: { bg: '#FEF3C7', text: '#D97706', icon: '🛵' },
+  delivered: { bg: '#E0F7EB', text: '#0D7A3E', icon: '✅' },
+  cancelled: { bg: '#FEE2E2', text: '#DC2626', icon: '✕' },
 };
 
 export function OrdersScreen({ navigation }: Props) {
@@ -42,6 +44,12 @@ export function OrdersScreen({ navigation }: Props) {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Refetches on return from OrderTracking so a cancellation shows up immediately
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('focus', () => load());
+    return unsubscribe;
+  }, [navigation, load]);
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -90,7 +98,7 @@ export function OrdersScreen({ navigation }: Props) {
           }
         >
           {orders.map((order) => {
-            const cfg = STATUS_CONFIG[order.status] ?? STATUS_CONFIG.Processing;
+            const cfg = STATUS_CONFIG[order.status] ?? STATUS_CONFIG.placed;
             return (
               <Pressable
                 key={order.id}
@@ -104,7 +112,7 @@ export function OrdersScreen({ navigation }: Props) {
                   </View>
                   <View style={[styles.statusBadge, { backgroundColor: cfg.bg }]}>
                     <Text style={styles.statusIcon}>{cfg.icon}</Text>
-                    <Text style={[styles.statusText, { color: cfg.text }]}>{order.status}</Text>
+                    <Text style={[styles.statusText, { color: cfg.text }]}>{STATUS_LABEL[order.status]}</Text>
                   </View>
                 </View>
 

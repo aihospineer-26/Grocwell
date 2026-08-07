@@ -1,6 +1,7 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Animated,
   Pressable,
   ScrollView,
@@ -11,8 +12,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppHeader } from '../components/AppHeader';
 import { ScreenContainer } from '../components/ScreenContainer';
+import { isCancellable, normalizeStatus, OrderItem, OrderStatus, STATUS_LABEL } from '../data/orders';
 import { RootStackParamList } from '../navigation/types';
+import { cancelOrder, fetchOrderById, fetchOrderItems } from '../services/orders';
+import { useAuth } from '../state/AuthContext';
 import { useTheme } from '../state/ThemeContext';
+import { confirm } from '../utils/confirm';
 import { ColorPalette, radius, spacing } from '../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'OrderTracking'>;
@@ -24,10 +29,13 @@ const STEPS = [
   { id: 'delivered', label: 'Delivered', sub: 'Enjoy your fresh groceries!', icon: '🏠' },
 ];
 
-const STATUS_TO_STEP: Record<string, number> = {
-  Processing: 1,
-  'Out for Delivery': 2,
-  Delivered: 3,
+const STATUS_TO_STEP: Record<OrderStatus, number> = {
+  placed: 0,
+  accepted: 1,
+  packed: 1,
+  out_for_delivery: 2,
+  delivered: 3,
+  cancelled: 0,
 };
 
 const MOCK_RIDER = { name: 'Rajan Kumar', rating: 4.9, vehicle: 'UP81 XY 4402' };
@@ -37,22 +45,81 @@ export function OrderTrackingScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
-  const initialStep = STATUS_TO_STEP[status] ?? 0;
-  const [currentStep, setCurrentStep] = useState(initialStep);
+  const { session } = useAuth();
+  const isDevPreview = __DEV__ && !session;
+
+  /* Seeded from the route param, then kept current by the poll below so the
+     screen follows what the rider actually does. */
+  const [orderStatus, setOrderStatus] = useState<OrderStatus>(normalizeStatus(status));
+  const [items, setItems] = useState<OrderItem[]>([]);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
-  const isDelivered = currentStep >= STEPS.length - 1;
-  const isLive = status === 'Processing' || status === 'Out for Delivery';
+  const isCancelled = orderStatus === 'cancelled';
+  const [simulatedStep, setSimulatedStep] = useState(STATUS_TO_STEP[normalizeStatus(status)] ?? 0);
+  const currentStep = isDevPreview ? simulatedStep : STATUS_TO_STEP[orderStatus] ?? 0;
+  const setCurrentStep = setSimulatedStep;
 
-  /* Auto-advance for live orders */
   useEffect(() => {
-    if (!isLive || isDelivered) return;
+    fetchOrderItems(orderId).then(setItems).catch(() => setItems([]));
+  }, [orderId]);
+
+  /* Live status. Polling beats a Realtime socket here — it survives the app
+     being backgrounded and reconnects for free on flaky mobile data. */
+  useEffect(() => {
+    if (isDevPreview) return;
+    const tick = async () => {
+      try {
+        const fresh = await fetchOrderById(orderId);
+        if (fresh) setOrderStatus(fresh.status);
+      } catch {
+        // transient network failure — next tick retries
+      }
+    };
+    tick();
+    const id = setInterval(tick, 8000);
+    return () => clearInterval(id);
+  }, [isDevPreview, orderId]);
+
+  const isDelivered = currentStep >= STEPS.length - 1;
+  const isLive = !isCancelled && orderStatus !== 'delivered';
+  // Eligibility tracks the real server status, not the visual step simulation
+  // below, which can run ahead of it.
+  const canCancel = isCancellable(orderStatus) && !isCancelled;
+
+  /* Demo-only step simulation. A real order must never advance on a timer —
+     showing "Out for Delivery" 8s after checkout is a lie the customer will
+     act on. With a session, the tracker reflects the actual server status. */
+  useEffect(() => {
+    if (!isDevPreview || !isLive || isDelivered) return;
     const timers = [
       setTimeout(() => setCurrentStep(s => Math.min(s + 1, STEPS.length - 1)), 8000),
       setTimeout(() => setCurrentStep(s => Math.min(s + 1, STEPS.length - 1)), 20000),
     ];
     return () => timers.forEach(clearTimeout);
-  }, [isLive, isDelivered]);
+  }, [isDevPreview, isLive, isDelivered]);
+
+  const handleCancel = async () => {
+    const confirmed = await confirm(
+      'Cancel this order?',
+      "This can't be undone once confirmed.",
+      'Yes, Cancel',
+      'Keep Order',
+    );
+    if (!confirmed) return;
+
+    setIsCancelling(true);
+    setCancelError(null);
+    try {
+      await cancelOrder(orderId);
+      setOrderStatus('cancelled');
+    } catch (err) {
+      setCancelError(err instanceof Error ? err.message : 'Could not cancel. Please try again.');
+    } finally {
+      setIsCancelling(false);
+    }
+  };
 
   /* Pulse on active dot */
   useEffect(() => {
@@ -74,6 +141,17 @@ export function OrderTrackingScreen({ navigation, route }: Props) {
       <ScreenContainer>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
 
+        {/* Cancelled banner */}
+        {isCancelled ? (
+          <View style={styles.cancelledBanner}>
+            <Text style={styles.cancelledIcon}>✕</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.cancelledTitle}>Order Cancelled</Text>
+              <Text style={styles.cancelledSub}>This order will not be delivered.</Text>
+            </View>
+          </View>
+        ) : null}
+
         {/* Live badge */}
         {isLive && !isDelivered ? (
           <View style={styles.liveBadge}>
@@ -83,7 +161,7 @@ export function OrderTrackingScreen({ navigation, route }: Props) {
         ) : null}
 
         {/* Rider card — show when out for delivery */}
-        {currentStep >= 2 && !isDelivered ? (
+        {currentStep >= 2 && !isDelivered && !isCancelled ? (
           <View style={styles.riderCard}>
             <View style={styles.riderAvatar}>
               <Text style={styles.riderInitial}>{MOCK_RIDER.name.charAt(0)}</Text>
@@ -156,7 +234,7 @@ export function OrderTrackingScreen({ navigation, route }: Props) {
         </View>
 
         {/* ETA or celebration */}
-        {isDelivered ? (
+        {isCancelled ? null : isDelivered ? (
           <View style={styles.celebCard}>
             <Text style={styles.celebEmoji}>🎉</Text>
             <Text style={styles.celebTitle}>Delivered!</Text>
@@ -172,6 +250,22 @@ export function OrderTrackingScreen({ navigation, route }: Props) {
           </View>
         )}
 
+        {/* What's in this order */}
+        {items.length > 0 ? (
+          <View style={styles.itemsCard}>
+            <Text style={styles.itemsTitle}>
+              {items.length} item{items.length !== 1 ? 's' : ''} in this order
+            </Text>
+            {items.map(item => (
+              <View key={item.id} style={styles.itemRow}>
+                <Text style={styles.itemQty}>{item.qty}×</Text>
+                <Text style={styles.itemName} numberOfLines={1}>{item.name}</Text>
+                <Text style={styles.itemPrice}>₹{item.price * item.qty}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
         {/* Order meta */}
         <View style={styles.metaCard}>
           <View style={styles.metaRow}>
@@ -180,9 +274,27 @@ export function OrderTrackingScreen({ navigation, route }: Props) {
           </View>
           <View style={styles.metaRow}>
             <Text style={styles.metaLabel}>Status</Text>
-            <Text style={styles.metaValue}>{STEPS[currentStep].label}</Text>
+            <Text style={styles.metaValue}>
+              {isCancelled ? STATUS_LABEL.cancelled : STEPS[currentStep].label}
+            </Text>
           </View>
         </View>
+
+        {/* Cancel action */}
+        {cancelError ? <Text style={styles.cancelError}>{cancelError}</Text> : null}
+        {canCancel ? (
+          <Pressable
+            style={[styles.cancelBtn, isCancelling && styles.cancelBtnDisabled]}
+            onPress={handleCancel}
+            disabled={isCancelling}
+          >
+            {isCancelling ? (
+              <ActivityIndicator color="#DC2626" size="small" />
+            ) : (
+              <Text style={styles.cancelBtnText}>Cancel Order</Text>
+            )}
+          </Pressable>
+        ) : null}
 
       </ScrollView>
       </ScreenContainer>
@@ -207,6 +319,29 @@ function createStyles(colors: ColorPalette) {
     },
     liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#1A9E55' },
     liveText: { fontSize: 12, fontWeight: '700', color: '#1A9E55' },
+
+    cancelledBanner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      backgroundColor: '#FEE2E2',
+      borderRadius: radius.lg,
+      padding: spacing.md,
+    },
+    cancelledIcon: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      backgroundColor: '#DC2626',
+      color: '#FFFFFF',
+      fontSize: 14,
+      fontWeight: '900',
+      textAlign: 'center',
+      lineHeight: 28,
+      overflow: 'hidden',
+    },
+    cancelledTitle: { fontSize: 15, fontWeight: '800', color: '#991B1B' },
+    cancelledSub: { fontSize: 12, color: '#B91C1C', marginTop: 1 },
 
     riderCard: {
       backgroundColor: colors.surface,
@@ -284,6 +419,25 @@ function createStyles(colors: ColorPalette) {
     celebTitle: { fontSize: 22, fontWeight: '900', color: colors.primaryDark },
     celebSub: { fontSize: 13, color: colors.primary, textAlign: 'center' },
 
+    itemsCard: {
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: spacing.md,
+      gap: spacing.xs,
+    },
+    itemsTitle: {
+      fontSize: 13,
+      fontWeight: '800',
+      color: colors.text,
+      marginBottom: spacing.xs,
+    },
+    itemRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    itemQty: { fontSize: 13, fontWeight: '800', color: colors.primary, minWidth: 26 },
+    itemName: { flex: 1, fontSize: 13, color: colors.text },
+    itemPrice: { fontSize: 13, fontWeight: '600', color: colors.textMuted },
+
     metaCard: {
       backgroundColor: colors.surface,
       borderRadius: radius.lg,
@@ -295,5 +449,17 @@ function createStyles(colors: ColorPalette) {
     metaRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     metaLabel: { fontSize: 13, color: colors.textMuted },
     metaValue: { fontSize: 13, fontWeight: '700', color: colors.text },
+
+    cancelBtn: {
+      borderWidth: 1.5,
+      borderColor: '#DC2626',
+      borderRadius: radius.md,
+      paddingVertical: spacing.md,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    cancelBtnDisabled: { opacity: 0.6 },
+    cancelBtnText: { fontSize: 14, fontWeight: '700', color: '#DC2626' },
+    cancelError: { fontSize: 13, color: colors.danger, textAlign: 'center' },
   });
 }

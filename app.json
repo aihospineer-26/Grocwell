@@ -3,18 +3,21 @@
     "name": "Grocewell",
     "slug": "grocewell",
     "version": "1.0.0",
+    "scheme": "grocewell",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#FAFBF7"
-    },
     "ios": {
       "supportsTablet": true
     },
     "android": {
+      "package": "app.grocewell.android",
+      "versionCode": 1,
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "INTERNET"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4E0",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -31,6 +34,15 @@
         "expo-location",
         {
           "locationAlwaysAndWhenInUsePermission": "Allow Grocewell to use your location to set your delivery address."
+        }
+      ],
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#FAFBF7"
         }
       ]
     ]

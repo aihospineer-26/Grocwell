@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import React, { createContext, useContext, useMemo } from 'react';
+import { usePersistedState } from '../hooks/usePersistedState';
 import { ColorPalette, darkColors, lightColors } from '../theme/colors';
 import { createTypography, Typography } from '../theme/typography';
 
@@ -12,7 +13,7 @@ type ThemeContextValue = {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [isDark, setIsDark] = useState(false);
+  const [isDark, setIsDark] = usePersistedState('theme_dark', false);
 
   const value = useMemo(() => {
     const colors = isDark ? darkColors : lightColors;
@@ -22,7 +23,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       colors,
       typography: createTypography(colors),
     };
-  }, [isDark]);
+  }, [isDark, setIsDark]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

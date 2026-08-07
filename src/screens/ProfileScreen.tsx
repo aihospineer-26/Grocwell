@@ -1,7 +1,6 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -29,6 +28,7 @@ export function ProfileScreen({ navigation }: Props) {
   const { profile, updateProfile } = useUserProfile();
 
   const [isEditing, setIsEditing] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [name, setName] = useState(profile.name);
   const [email, setEmail] = useState(profile.email);
   const [phone, setPhone] = useState(profile.phone);
@@ -50,9 +50,10 @@ export function ProfileScreen({ navigation }: Props) {
 
   const handleSave = () => {
     if (!name.trim()) {
-      Alert.alert('Name required', 'Please enter your name.');
+      setSaveError('Please enter your name.');
       return;
     }
+    setSaveError(null);
     updateProfile({ name: name.trim(), email: email.trim(), phone: phone.trim() });
     setIsEditing(false);
   };
@@ -117,6 +118,8 @@ export function ProfileScreen({ navigation }: Props) {
               colors={colors}
             />
           </View>
+
+          {isEditing && saveError ? <Text style={styles.saveError}>{saveError}</Text> : null}
 
           {isEditing && (
             <View style={styles.actionRow}>
@@ -305,6 +308,11 @@ function createStyles(colors: ColorPalette) {
     actionRow: {
       flexDirection: 'row',
       gap: spacing.sm,
+    },
+    saveError: {
+      fontSize: 13,
+      color: colors.danger,
+      textAlign: 'center',
     },
     signOutBtn: {
       borderWidth: 1.5,

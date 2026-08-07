@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -205,8 +206,8 @@ function DeliveryTabs() {
         name="DeliveryOrders"
         component={DeliveryOrdersScreen}
         options={{
-          tabBarIcon: ({ focused }) => (
-            <Animated.Text style={{ fontSize: 22, opacity: focused ? 1 : 0.5 }}>📦</Animated.Text>
+          tabBarIcon: ({ focused, color }) => (
+            <Ionicons name={focused ? 'cube' : 'cube-outline'} size={22} color={color} />
           ),
           tabBarLabel: ({ focused, color }) => (
             <Text style={{ fontSize: 11, color, fontWeight: focused ? '700' : '400', marginTop: -2 }}>Orders</Text>
@@ -217,8 +218,8 @@ function DeliveryTabs() {
         name="DeliveryEarnings"
         component={DeliveryEarningsScreen}
         options={{
-          tabBarIcon: ({ focused }) => (
-            <Animated.Text style={{ fontSize: 22, opacity: focused ? 1 : 0.5 }}>💰</Animated.Text>
+          tabBarIcon: ({ focused, color }) => (
+            <Ionicons name={focused ? 'wallet' : 'wallet-outline'} size={22} color={color} />
           ),
           tabBarLabel: ({ focused, color }) => (
             <Text style={{ fontSize: 11, color, fontWeight: focused ? '700' : '400', marginTop: -2 }}>Earnings</Text>
@@ -229,8 +230,8 @@ function DeliveryTabs() {
         name="DeliveryAccount"
         component={DeliveryAccountScreen}
         options={{
-          tabBarIcon: ({ focused }) => (
-            <Animated.Text style={{ fontSize: 22, opacity: focused ? 1 : 0.5 }}>👤</Animated.Text>
+          tabBarIcon: ({ focused, color }) => (
+            <Ionicons name={focused ? 'person' : 'person-outline'} size={22} color={color} />
           ),
           tabBarLabel: ({ focused, color }) => (
             <Text style={{ fontSize: 11, color, fontWeight: focused ? '700' : '400', marginTop: -2 }}>Account</Text>

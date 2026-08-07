@@ -1,204 +1,119 @@
-# Grocwell — Pending Work
+# Grocwell — Beta Launch Checklist
 
-Audit date: 2026-08-02 · Branch: `feature/ui-ux-improvements`
-Launch market: **Delhi only** · Platform: **Android** (Expo / React Native)
+Target: **closed beta, next week** · Delhi only · Android
+Last updated: 2026-08-04
 
----
-
-## Current State
-
-TypeScript compiles clean. 30 screens built. Supabase is **partially** wired —
-auth, catalog, orders, and addresses hit the real database. Everything else is
-still mock data held in local React state.
-
-| Domain | Backend | Notes |
-|---|---|---|
-| Auth (magic link) | ✅ Live | `signInWithOtp`, session persisted via AsyncStorage |
-| Products / Categories | ✅ Live | `products`, `categories` tables |
-| Orders | ✅ Live | `place_order` RPC + `fetchOrders`; falls back to local AsyncStorage when signed out (preview mode) |
-| Addresses | ✅ Live | Full CRUD, falls back to local state when signed out |
-| Wishlist | 🟡 Local | Persisted to AsyncStorage; needs Supabase table |
-| Notifications | 🟡 Local | Read-state persisted; list still static |
-| Wallet | ❌ Mock | Hardcoded `BALANCE = 280` |
-| Coupons / Offers | 🟡 Local | Works end-to-end client-side; **must move server-side** |
-| Payments | 🟡 Local | Methods persisted; no gateway |
-| Delivery / Rider | ❌ Mock | `MOCK_ORDERS`, `MOCK_RIDER` |
-| Savings Report | ❌ Mock | Static weekly array |
-| Profile edits | 🟡 Local | Persisted to AsyncStorage; needs Supabase table |
+Legend: **[You]** needs an account, dashboard, or legal action · **[Me]** I can code it
 
 ---
 
-## 1. Frontend
+## 🔴 BLOCKERS — beta cannot ship without these
 
-### 1.1 Broken / no-op UI — ✅ DONE
-- ✅ **Coupon Apply** — validates code + min-order, computes flat/percent/
-  free-shipping discounts, shows applied state with Remove. Auto-invalidates
-  if the cart drops below the coupon's minimum.
-- ✅ **Offers "Tap to Copy"** — copied nothing; now applies the coupon directly.
-- ✅ **Profile save** — persists; edit fields re-seed on open so they can't
-  show pre-hydration values.
-- ✅ **Notification read state** — persists (stores read IDs, not the list).
-- ✅ **Wishlist** — persists across reloads.
-- ✅ **Payment methods** — persist across restarts.
+### 1. Run migration 001 **[You]**
+[supabase/migrations/001_order_items_and_rls.sql](supabase/migrations/001_order_items_and_rls.sql)
 
-### 1.2 Missing screens / flows — pending
-- **Live tracking map** — needs `react-native-maps` + Google key (§3).
-- **Order cancellation** — needs a backend status write.
-- **Reorder** — blocked on the `order_items` table.
-- **Product ratings & reviews** — no UI, no data model.
-- ✅ **Search history** — recent searches persist, tappable, individually
-  removable, with Clear all.
-- **Rider order-detail screen** — no drill-in, accept/reject, or mark-delivered.
-- **Referral flow** — Wallet advertises it; no screen or share sheet exists.
+**Run Section 0 first** — it's read-only and answers three things I had to guess:
+- Does `orders` have a `user_id` column?
+- Are `orders.id` / `products.id` uuid or text?
+- What does your existing `place_order` body contain?
 
-### 1.3 Polish
-- ✅ **Error boundary** — wraps the app, offers Try Again.
-- ✅ **Error states with retry** — Home and Orders both recover from a failed
-  fetch instead of dead-ending.
-- ✅ **Pull-to-refresh** — on Orders.
-- **Delivery screens** are still visually behind the customer screens.
+Then Sections 1–6, one at a time. **Without this there is no RLS**, which means any
+beta tester can read every other tester's orders and addresses.
 
----
-
-## 2. Backend — Pending
-
-### 2.1 New Supabase tables needed
-
+### 2. Supabase redirect allowlist **[You]**
+Authentication → URL Configuration → Redirect URLs, add:
 ```
-wishlists         user_id, product_id, created_at
-notifications     user_id, type, title, body, read, created_at
-wallet_txns       user_id, amount, label, type, order_id, created_at
-coupons           code, discount_type, discount_value, min_order,
-                  valid_from, valid_to, usage_limit, active
-coupon_redemptions coupon_id, user_id, order_id
-order_items       order_id, product_id, qty, price_at_purchase
-deliveries        order_id, rider_id, rider_lat, rider_lng, status, updated_at
-riders            user_id, name, phone, vehicle_no, rating, active
-reviews           product_id, user_id, rating, comment, created_at
-profiles          user_id, name, phone, avatar_url
+grocewell://
+grocewell://*
 ```
+The scheme is in `app.json` now, but Supabase refuses any redirect not on this
+list. Miss it and login fails server-side before reaching the app.
 
-### 2.2 RLS policies
-Every table above needs row-level security. Critical ones:
-- `wishlists`, `notifications`, `wallet_txns` → user sees only their own rows.
-- `deliveries` → customer reads only their order; rider writes only assigned orders.
-- `coupons` → read-only for customers; redemption enforced server-side so a
-  coupon can't be reused by editing the client.
+### 3. First EAS build **[You]**
+```
+eas build --profile preview --platform android
+```
+Never been run. First builds always surprise, and the magic-link fix **cannot be
+verified on localhost** — web takes a different code path. Do this in the next
+48h, not on day 6.
 
-### 2.3 Server-side logic (Postgres functions / Edge Functions)
-- **`apply_coupon(code, cart_total)`** — validate and return discount. Must be
-  server-side; client-side discount is trivially forged.
-- **`place_order` extension** — currently returns an order id. Needs to also
-  write `order_items`, apply coupon, deduct wallet, and reserve stock atomically.
-- **Wallet balance** — derive as `SUM(wallet_txns.amount)`, never a stored column.
-- **Rider assignment** — auto-assign nearest available rider on order placement.
+Project now passes `npx expo-doctor` 21/21 — four build-blocking issues were
+found and fixed (see DONE). Re-run it after any dependency change.
 
-### 2.4 Realtime
-- Customer subscribes to `deliveries` row for their order (Supabase Realtime
-  `postgres_changes`) → drives the live map marker.
-- Rider app pushes GPS every 5–10s.
+### 4. Confirm product ID type **[You]**
+Falls out of Section 0. If `products.id` is text (`p1`, `p2`…) rather than uuid:
+- `order_items.product_id uuid` in the migration must change to `text`
+- Reviews will work as seeded
 
----
+If it's uuid, [reviews.ts](src/data/reviews.ts) needs re-seeding with real IDs or
+**no reviews will show at all**.
 
-## 3. Maps & Tracking (Delhi launch)
+### 5. Payments decision **[You]**
+Only a blocker if you're taking money in beta. **COD-only sidesteps it entirely** —
+strongly recommended for a closed beta.
 
-Decision made: **Google Maps** (best Delhi coverage, traffic-aware ETAs).
-
-- [ ] Google Cloud project + billing; enable **Maps SDK for Android**,
-      **Directions API**, **Geocoding API**
-- [ ] `npx expo install react-native-maps`
-- [ ] API key in `app.json` under `android.config.googleMaps.apiKey`
-- [ ] Restrict key by package name + SHA-1 fingerprint (else anyone can bill you)
-- [ ] Replace step tracker in `OrderTrackingScreen` with `MapView` +
-      animated rider marker + route polyline
-- [ ] **Replace Nominatim** — [geocoding.ts:19](src/services/geocoding.ts#L19)
-      uses OpenStreetMap's free Nominatim, whose usage policy **prohibits
-      commercial production traffic**. Must move to Google Geocoding before launch.
-- [ ] `MapPicker` (Leaflet in a WebView) works for address picking but should
-      move to the same native map for consistency.
+### 6. FSSAI + GST **[You]**
+Legally required to deliver groceries for money in India. "Beta" is not an
+exemption. If these aren't filed, that's real exposure.
 
 ---
 
-## 4. Payments
+## 🟠 SHOULD DO — before testers touch it
 
-- [ ] Choose gateway — **Razorpay** is the standard for India (UPI, cards, COD)
-- [ ] Razorpay account + KYC (business PAN, GST, bank account) — this takes days
-- [ ] `react-native-razorpay` integration
-- [ ] Server-side order creation + **signature verification** (never trust the
-      client's "payment succeeded")
-- [ ] Refund flow for cancelled orders
-- [ ] Remove the fake card form in `PaymentsScreen` — storing raw card numbers,
-      even in local state, is a PCI problem. Use gateway tokens only.
-
----
-
-## 5. Production Readiness
-
-### 5.1 Build & release
-- [ ] `eas.json` + EAS Build setup (no native folders committed — `/android`
-      is gitignored)
-- [ ] `app.json`: add `android.package`, `versionCode`, `permissions`
-- [ ] Signing keystore, stored securely
-- [ ] Play Store listing: screenshots, feature graphic, description,
-      privacy policy URL, data-safety form
-
-### 5.2 Config & secrets
-- [x] `.env.local` holds Supabase keys and is gitignored
-- [ ] Production env vars set in EAS secrets
-- [x] `SKIP_AUTH_FOR_PREVIEW` tied to `__DEV__` ([App.tsx:246](App.tsx#L246)) —
-      always skips login on the dev server, always enforces it in a release build
-
-### 5.3 Observability
-- [ ] Crash reporting (Sentry)
-- [ ] Analytics — funnel: view → add to cart → checkout → order placed
-- [ ] Supabase logs / alerting on RPC failures
-
-### 5.4 Notifications
-- [ ] `expo-notifications` + FCM for Android
-- [ ] Push on order status change (triggered from a Postgres trigger →
-      Edge Function)
-- [ ] Store device tokens per user
-
-### 5.5 Legal / operational (Delhi)
-- [ ] FSSAI license — mandatory for grocery/food delivery in India
-- [ ] GST registration
-- [ ] Real privacy policy + terms (current screen is placeholder copy)
-- [ ] Delhi serviceability check — reject pincodes outside the delivery zone
-      (nothing currently stops a Mumbai address)
-
----
-
-## Suggested Order of Work
-
-**Phase 1 — Make existing UI real** (no new infra)
-1. Wishlist → Supabase
-2. Notifications → Supabase
-3. Profile save → Supabase
-4. Coupons → server-side validation, wire up Apply button
-
-**Phase 2 — Money**
-5. Razorpay integration + server verification
-6. Wallet as derived ledger
-
-**Phase 3 — Tracking**
-7. Google Maps key + `react-native-maps`
-8. `deliveries` table + Realtime subscription
-9. Rider app flows (accept, pick up, mark delivered)
-
-**Phase 4 — Ship**
-10. Push notifications
-11. Sentry + analytics
-12. EAS build, Play Store submission
-13. FSSAI / GST / legal
-
----
-
-## Known Risks
-
-| Risk | Impact | Fix |
+| # | Task | Who |
 |---|---|---|
-| Nominatim in production | ToS violation, IP ban | Google Geocoding |
-| **Coupon logic runs client-side** | **Revenue loss via forged discounts** | **Move to `apply_coupon` RPC before launch — the UI is done, the trust boundary is not** |
-| Unrestricted Maps API key | Unbounded billing | Package + SHA-1 restriction |
-| No `order_items` table | Can't show what was in an order | Add table, extend `place_order` |
-| No RLS on new tables | Any user reads any user's data | Policies before go-live |
+| 7 | **Sentry crash reporting** — a beta without it is mostly wasted; testers report badly | [Me] + your DSN |
+| 8 | **Hide dark-mode toggle** — one line, removes a whole class of visual bugs from feedback | [Me] |
+| 9 | **Product images → Supabase Storage** — currently Wikimedia Commons: not a CDN, rate-limited, slow on Indian mobile data | [Me] + you upload |
+| 10 | **Rider status buttons → real writes** — only matters if riders are in the beta | [Me], needs #1 done |
+| 11 | **Seed enough products** — catalog has no local fallback; empty table = empty app | [You] |
+
+---
+
+## 🟡 AFTER BETA
+
+- Nominatim → Google Geocoding (ToS violation at commercial volume)
+- Server-side `apply_coupon` (discounts are forgeable client-side today)
+- Live GPS tracking + `react-native-maps` — **needs Google Play background-location
+  review, 1–3 weeks; do not put on the beta critical path**
+- Split rider into its own app (do this when GPS lands, not before)
+- Owner/staff web dashboard
+- Dark-mode colour audit (~12 screens with hardcoded light hexes)
+- Reorder, referrals, wallet ledger, push notifications
+- `order_items` UI — line items in order history
+
+---
+
+## ✅ DONE THIS PASS
+
+**Build readiness — `expo-doctor` now 21/21 (was 4 failures):**
+- `expo-font` was missing as a direct peer of `@expo/vector-icons` — *"your app
+  may crash outside Expo Go"*, i.e. exactly your build, not your dev server
+- `expo-font` duplicated at v57 and v56 in an SDK 56 project — duplicate native
+  modules break Android builds
+- Root-level `splash` key is invalid in SDK 56 — moved to the
+  `expo-splash-screen` plugin
+- 5 packages off their SDK 56 versions — realigned via `expo install --fix`
+
+
+- Magic-link deep linking — `scheme` in app.json **plus** the URL handler in
+  `AuthContext` that actually consumes the token (scheme alone was not enough)
+- Expired-link error surfaced instead of silently dead-ending
+- Order tracker no longer fakes progress on a timer for real orders
+- `Alert` replaced with cross-platform [confirm()](src/utils/confirm.ts) —
+  react-native-web no-ops `Alert`, so cancellation was dead in browser
+- Theme persists across launches
+- Checkout guards empty cart + missing address
+- Delhi serviceability check on addresses
+- Raw card collection removed (PCI)
+- `android.package`, `versionCode`, permissions, `eas.json`
+- Order status lifecycle with back-compat normaliser
+- Rider screens redesigned; role-based landing routing
+
+---
+
+## Decisions I need from you
+
+1. **COD-only for beta?** → removes the payments blocker entirely
+2. **Are riders part of the beta**, or are you self-delivering? → decides whether #10 matters
+3. **Where does FSSAI stand?** → the only item with no code path around it

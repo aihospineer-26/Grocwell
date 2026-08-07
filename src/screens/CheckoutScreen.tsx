@@ -59,11 +59,24 @@ export function CheckoutScreen({ navigation }: Props) {
   const cartProducts = products.filter(p => (quantities[p.id] ?? 0) > 0);
 
   const handlePlaceOrder = async () => {
+    if (totalItems === 0) {
+      setError('Your cart is empty.');
+      return;
+    }
+    if (!address.id) {
+      setError('Please choose a delivery address first.');
+      return;
+    }
     setError(null);
     setIsPlacing(true);
     try {
-      const items = Object.entries(quantities).map(([productId, qty]) => ({ productId, qty }));
-      await placeOrder(items, { itemCount: totalItems, total: grandTotal });
+      const items = cartProducts.map(p => ({
+        productId: p.id,
+        name: p.name,
+        qty: quantities[p.id] ?? 0,
+        price: p.price,
+      }));
+      await placeOrder(items);
       await refetchProducts();
       clearCart();
       navigation.navigate('OrderConfirmation');
@@ -204,9 +217,9 @@ export function CheckoutScreen({ navigation }: Props) {
             <Text style={styles.footerSub}>incl. all taxes</Text>
           </View>
           <Pressable
-            style={[styles.placeBtn, isPlacing && styles.placeBtnDisabled]}
+            style={[styles.placeBtn, (isPlacing || totalItems === 0) && styles.placeBtnDisabled]}
             onPress={handlePlaceOrder}
-            disabled={isPlacing}
+            disabled={isPlacing || totalItems === 0}
           >
             <Text style={styles.placeBtnText}>{isPlacing ? 'Placing...' : 'Place Order'}</Text>
           </Pressable>

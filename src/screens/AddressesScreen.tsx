@@ -7,6 +7,7 @@ import { Badge } from '../components/Badge';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Address } from '../data/addresses';
+import { SERVICE_AREA_LABEL, validatePincode } from '../data/serviceability';
 import { RootStackParamList } from '../navigation/types';
 import { useLocation } from '../state/LocationContext';
 import { useTheme } from '../state/ThemeContext';
@@ -39,6 +40,11 @@ export function AddressesScreen({ navigation }: Props) {
   const handleSave = async () => {
     if (!label.trim() || !line1.trim() || !city.trim() || !pincode.trim()) {
       setFormError('Please fill in all fields');
+      return;
+    }
+    const pincodeError = validatePincode(pincode);
+    if (pincodeError) {
+      setFormError(pincodeError);
       return;
     }
     setIsSaving(true);
@@ -131,9 +137,14 @@ export function AddressesScreen({ navigation }: Props) {
               placeholder="Pincode"
               placeholderTextColor={colors.textMuted}
               value={pincode}
-              onChangeText={setPincode}
+              onChangeText={(text) => {
+                setPincode(text);
+                if (formError) setFormError(null);
+              }}
               keyboardType="number-pad"
+              maxLength={6}
             />
+            <Text style={styles.hint}>Currently delivering in {SERVICE_AREA_LABEL} only</Text>
             {formError ? <Text style={styles.error}>{formError}</Text> : null}
             <Button label={isSaving ? 'Saving...' : 'Save address'} onPress={handleSave} />
             <Button
@@ -195,6 +206,11 @@ function createStyles(colors: ColorPalette) {
       paddingVertical: spacing.sm,
       fontSize: 14,
       color: colors.text,
+    },
+    hint: {
+      fontSize: 11,
+      color: colors.textMuted,
+      marginTop: -spacing.xs,
     },
     error: {
       color: colors.danger,

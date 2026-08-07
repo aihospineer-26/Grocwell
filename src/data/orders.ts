@@ -1,14 +1,71 @@
+export type OrderStatus =
+  | 'placed'
+  | 'accepted'
+  | 'packed'
+  | 'out_for_delivery'
+  | 'delivered'
+  | 'cancelled';
+
 export type Order = {
   id: string;
   date: string;
   itemCount: number;
   total: number;
-  status: 'Delivered' | 'Cancelled' | 'Processing' | 'Out for Delivery';
+  status: OrderStatus;
 };
+
+export type OrderItem = {
+  id: string;
+  productId: string;
+  name: string;
+  qty: number;
+  price: number;
+};
+
+const ALL_STATUSES: OrderStatus[] = [
+  'placed',
+  'accepted',
+  'packed',
+  'out_for_delivery',
+  'delivered',
+  'cancelled',
+];
+
+/* Pre-migration rows use Title Case display strings as their stored value.
+   Both forms are accepted so the app works either side of migration 001. */
+const LEGACY_STATUS: Record<string, OrderStatus> = {
+  Processing: 'placed',
+  'Out for Delivery': 'out_for_delivery',
+  Delivered: 'delivered',
+  Cancelled: 'cancelled',
+};
+
+export function normalizeStatus(raw: string): OrderStatus {
+  const legacy = LEGACY_STATUS[raw];
+  if (legacy) return legacy;
+  const snake = raw.trim().toLowerCase().replace(/ /g, '_') as OrderStatus;
+  return ALL_STATUSES.includes(snake) ? snake : 'placed';
+}
+
+export const STATUS_LABEL: Record<OrderStatus, string> = {
+  placed: 'Order Placed',
+  accepted: 'Accepted',
+  packed: 'Packed',
+  out_for_delivery: 'Out for Delivery',
+  delivered: 'Delivered',
+  cancelled: 'Cancelled',
+};
+
+/* Mirrors the orders_cancel_own RLS policy — kept in sync deliberately. */
+const CANCELLABLE: OrderStatus[] = ['placed', 'accepted'];
+
+export function isCancellable(status: OrderStatus): boolean {
+  return CANCELLABLE.includes(status);
+}
 
 /* Seeds order history while signed out so Orders isn't empty during preview. */
 export const MOCK_ORDERS: Order[] = [
-  { id: 'ORD1042', date: '20 Jun 2026', itemCount: 5, total: 312, status: 'Delivered' },
-  { id: 'ORD1031', date: '14 Jun 2026', itemCount: 2, total: 98, status: 'Delivered' },
-  { id: 'ORD1019', date: '02 Jun 2026', itemCount: 7, total: 540, status: 'Cancelled' },
+  { id: 'ORD1042', date: '20 Jun 2026', itemCount: 5, total: 312, status: 'delivered' },
+  { id: 'ORD1031', date: '14 Jun 2026', itemCount: 2, total: 98, status: 'delivered' },
+  { id: 'ORD1019', date: '02 Jun 2026', itemCount: 7, total: 540, status: 'cancelled' },
 ];

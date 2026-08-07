@@ -1,16 +1,14 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import {
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppHeader } from '../components/AppHeader';
-import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { RootStackParamList } from '../navigation/types';
@@ -27,8 +25,9 @@ type PaymentMethod = {
   isDefault: boolean;
 };
 
-/* Only the masked last-4 is ever stored; the typed card number stays in
-   transient state and is discarded on save. */
+/* Card entries are gateway tokens — only the masked last-4 is ever held here.
+   Raw card details are never collected in-app; the payment provider's own
+   sheet handles that at checkout so card data never touches our code. */
 const DEFAULT_METHODS: PaymentMethod[] = [
   { id: 'upi', emoji: '📱', label: 'UPI', detail: 'arjun@upi', isDefault: true },
   { id: 'card', emoji: '💳', label: 'Visa Card', detail: '•••• •••• •••• 4821', isDefault: false },
@@ -39,23 +38,6 @@ export function PaymentsScreen({ navigation }: Props) {
   const { colors, typography } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [methods, setMethods] = usePersistedState<PaymentMethod[]>('payment_methods', DEFAULT_METHODS);
-  const [isAdding, setIsAdding] = useState(false);
-  const [cardNumber, setCardNumber] = useState('');
-  const [cardName, setCardName] = useState('');
-  const [expiry, setExpiry] = useState('');
-
-  const handleAddCard = () => {
-    if (!cardNumber.trim() || !cardName.trim() || !expiry.trim()) return;
-    const last4 = cardNumber.replace(/\s/g, '').slice(-4);
-    setMethods(prev => [
-      ...prev,
-      { id: `card-${Date.now()}`, emoji: '💳', label: `Card`, detail: `•••• •••• •••• ${last4}`, isDefault: false },
-    ]);
-    setCardNumber('');
-    setCardName('');
-    setExpiry('');
-    setIsAdding(false);
-  };
 
   const setDefault = (id: string) => {
     setMethods(prev => prev.map(m => ({ ...m, isDefault: m.id === id })));
@@ -100,50 +82,16 @@ export function PaymentsScreen({ navigation }: Props) {
           </Card>
         ))}
 
-        {isAdding ? (
-          <Card style={styles.formCard}>
-            <Text style={[typography.subheading, { marginBottom: spacing.sm }]}>Add New Card</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Card number"
-              placeholderTextColor={colors.textMuted}
-              value={cardNumber}
-              onChangeText={setCardNumber}
-              keyboardType="number-pad"
-              maxLength={19}
-            />
-            <TextInput
-              style={styles.input}
-              placeholder="Name on card"
-              placeholderTextColor={colors.textMuted}
-              value={cardName}
-              onChangeText={setCardName}
-              autoCapitalize="words"
-            />
-            <TextInput
-              style={styles.input}
-              placeholder="MM / YY"
-              placeholderTextColor={colors.textMuted}
-              value={expiry}
-              onChangeText={setExpiry}
-              keyboardType="number-pad"
-              maxLength={5}
-            />
-            <Button label="Save Card" onPress={handleAddCard} />
-            <Button
-              label="Cancel"
-              variant="outline"
-              onPress={() => {
-                setCardNumber('');
-                setCardName('');
-                setExpiry('');
-                setIsAdding(false);
-              }}
-            />
-          </Card>
-        ) : (
-          <Button label="+ Add New Card" variant="outline" onPress={() => setIsAdding(true)} />
-        )}
+        <Card style={styles.infoCard}>
+          <Text style={styles.infoIcon}>🔒</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={typography.subheading}>Add a card at checkout</Text>
+            <Text style={[typography.caption, styles.infoBody]}>
+              Cards are added through our payment provider's secure sheet, so your
+              card details never pass through Grocwell. Once saved, they'll appear here.
+            </Text>
+          </View>
+        </Card>
       </ScrollView>
     </SafeAreaView>
   );
@@ -204,16 +152,17 @@ function createStyles(colors: ColorPalette) {
       fontWeight: '600',
       color: colors.danger,
     },
-    formCard: {
-      gap: spacing.sm,
+    infoCard: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: spacing.md,
     },
-    input: {
-      backgroundColor: colors.surfaceMuted,
-      borderRadius: radius.md,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      fontSize: 14,
-      color: colors.text,
+    infoIcon: {
+      fontSize: 22,
+    },
+    infoBody: {
+      marginTop: 2,
+      lineHeight: 18,
     },
   });
 }

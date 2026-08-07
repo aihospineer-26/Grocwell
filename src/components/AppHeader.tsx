@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useDeliveryMode } from '../state/DeliveryModeContext';
@@ -67,7 +68,11 @@ export function AppHeader({ title, onBack }: AppHeaderProps) {
           onPress={handleDeliveryToggle}
           hitSlop={8}
         >
-          <Text style={styles.menuIcon}>{isDeliveryMode ? '🏠' : '🚴'}</Text>
+          <MaterialCommunityIcons
+            name={isDeliveryMode ? 'home-outline' : 'moped-outline'}
+            size={20}
+            color={isDeliveryMode ? '#FFFFFF' : colors.text}
+          />
         </Pressable>
         <Pressable style={styles.iconButton} onPress={open} hitSlop={8}>
           <Text style={styles.menuIcon}>☰</Text>
