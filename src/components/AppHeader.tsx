@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useDeliveryMode } from '../state/DeliveryModeContext';
+import { useAppMode } from '../state/AppModeContext';
 import { useLocation } from '../state/LocationContext';
 import { useSidePanel } from '../state/SidePanelContext';
 import { useTheme } from '../state/ThemeContext';
@@ -17,14 +17,14 @@ export function AppHeader({ title, onBack }: AppHeaderProps) {
   const { open } = useSidePanel();
   const { address } = useLocation();
   const { colors } = useTheme();
-  const { isDeliveryMode, canAccessDeliveryMode, toggleDeliveryMode } = useDeliveryMode();
+  const { setMode, canAccessDelivery } = useAppMode();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [locationOpen, setLocationOpen] = useState(false);
   const [comingSoonVisible, setComingSoonVisible] = useState(false);
 
   const handleDeliveryToggle = () => {
-    if (canAccessDeliveryMode) {
-      toggleDeliveryMode();
+    if (canAccessDelivery) {
+      setMode('delivery');
     } else {
       setComingSoonVisible(true);
     }
@@ -63,16 +63,8 @@ export function AppHeader({ title, onBack }: AppHeaderProps) {
       )}
 
       <View style={styles.right}>
-        <Pressable
-          style={[styles.iconButton, isDeliveryMode && styles.deliveryActiveButton]}
-          onPress={handleDeliveryToggle}
-          hitSlop={8}
-        >
-          <MaterialCommunityIcons
-            name={isDeliveryMode ? 'home-outline' : 'moped-outline'}
-            size={20}
-            color={isDeliveryMode ? '#FFFFFF' : colors.text}
-          />
+        <Pressable style={styles.iconButton} onPress={handleDeliveryToggle} hitSlop={8}>
+          <MaterialCommunityIcons name="moped-outline" size={20} color="#FFFFFF" />
         </Pressable>
         <Pressable style={styles.iconButton} onPress={open} hitSlop={8}>
           <Text style={styles.menuIcon}>☰</Text>
@@ -155,9 +147,6 @@ function createStyles(colors: ColorPalette) {
       backgroundColor: 'rgba(255,255,255,0.15)',
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    deliveryActiveButton: {
-      backgroundColor: '#F07A1C',
     },
     menuIcon: { fontSize: 18, color: '#FFFFFF' },
     backIcon: { fontSize: 20, color: '#FFFFFF', fontWeight: '700', lineHeight: 24 },

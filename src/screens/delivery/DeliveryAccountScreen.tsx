@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { TODAY_STATS } from '../../data/deliveries';
 import { useAuth } from '../../state/AuthContext';
-import { useDeliveryMode } from '../../state/DeliveryModeContext';
+import { useAppMode } from '../../state/AppModeContext';
 import { useTheme } from '../../state/ThemeContext';
 import { useUserProfile } from '../../state/UserProfileContext';
 import { ColorPalette, radius, spacing } from '../../theme';
@@ -26,7 +26,7 @@ export function DeliveryAccountScreen() {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { profile } = useUserProfile();
-  const { toggleDeliveryMode } = useDeliveryMode();
+  const { setMode } = useAppMode();
   const { signOut } = useAuth();
 
   return (
@@ -78,7 +78,7 @@ export function DeliveryAccountScreen() {
         </View>
 
         {/* Switch mode */}
-        <Pressable style={styles.switchButton} onPress={toggleDeliveryMode}>
+        <Pressable style={styles.switchButton} onPress={() => setMode('customer')}>
           <Ionicons name="home-outline" size={18} color={colors.text} />
           <Text style={styles.switchLabel}>Switch to Customer Mode</Text>
           <Feather name="chevron-right" size={18} color={colors.textMuted} />

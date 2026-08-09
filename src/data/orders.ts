@@ -12,6 +12,9 @@ export type Order = {
   itemCount: number;
   total: number;
   status: OrderStatus;
+  /* Raw timestamp, kept alongside the display date so the staff queue can age
+     orders. Optional because rows stored before this field was added lack it. */
+  createdAt?: string;
 };
 
 export type OrderItem = {
@@ -65,7 +68,7 @@ export function isCancellable(status: OrderStatus): boolean {
 
 /* Seeds order history while signed out so Orders isn't empty during preview. */
 export const MOCK_ORDERS: Order[] = [
-  { id: 'ORD1042', date: '20 Jun 2026', itemCount: 5, total: 312, status: 'delivered' },
-  { id: 'ORD1031', date: '14 Jun 2026', itemCount: 2, total: 98, status: 'delivered' },
-  { id: 'ORD1019', date: '02 Jun 2026', itemCount: 7, total: 540, status: 'cancelled' },
+  { id: 'ORD1042', date: '20 Jun 2026', itemCount: 5, total: 312, status: 'delivered', createdAt: '2026-06-20T09:12:00.000Z' },
+  { id: 'ORD1031', date: '14 Jun 2026', itemCount: 2, total: 98, status: 'delivered', createdAt: '2026-06-14T15:40:00.000Z' },
+  { id: 'ORD1019', date: '02 Jun 2026', itemCount: 7, total: 540, status: 'cancelled', createdAt: '2026-06-02T11:05:00.000Z' },
 ];

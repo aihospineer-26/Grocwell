@@ -13,12 +13,19 @@ export type DeliveryTabParamList = {
   DeliveryAccount: undefined;
 };
 
+export type InventoryTabParamList = {
+  InventoryOrders: undefined;
+  InventoryStock: undefined;
+  InventoryAccount: undefined;
+};
+
 export type RootStackParamList = {
   Login: undefined;
   SignUp: undefined;
   CheckEmail: { email: string };
   MainTabs: NavigatorScreenParams<MainTabParamList> | undefined;
   DeliveryTabs: NavigatorScreenParams<DeliveryTabParamList> | undefined;
+  InventoryTabs: NavigatorScreenParams<InventoryTabParamList> | undefined;
   Category: { categoryId: string; categoryName: string };
   ProductDetail: { productId: string };
   OrderConfirmation: undefined;
@@ -38,4 +45,7 @@ export type RootStackParamList = {
   Payments: undefined;
   SavingsReport: undefined;
   PrivacyPolicy: undefined;
+  /* Standalone inventory entry only (AppInventory.tsx) — a signed-in account
+     without the admin role lands here instead of silently seeing nothing. */
+  AccessDenied: undefined;
 };

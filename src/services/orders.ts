@@ -7,6 +7,7 @@ import {
   OrderItem,
   OrderStatus,
 } from '../data/orders';
+import { decrementLocalStock } from './inventory';
 import { supabase } from './supabase';
 
 type OrderRow = {
@@ -79,12 +80,14 @@ export async function placeOrder(items: NewOrderItem[]): Promise<string> {
     const itemCount = items.reduce((sum, i) => sum + i.qty, 0);
     const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);
 
+    const now = new Date().toISOString();
     const newOrder: Order = {
       id,
-      date: formatDate(new Date().toISOString()),
+      date: formatDate(now),
       itemCount,
       total,
       status: 'placed',
+      createdAt: now,
     };
     const existing = await readLocalOrders();
     await writeLocalOrders([newOrder, ...existing]);
@@ -98,6 +101,8 @@ export async function placeOrder(items: NewOrderItem[]): Promise<string> {
       price: i.price,
     }));
     await AsyncStorage.setItem(LOCAL_ORDER_ITEMS_KEY, JSON.stringify(allItems));
+
+    await decrementLocalStock(items.map(i => ({ productId: i.productId, qty: i.qty })));
 
     return id;
   }
@@ -183,6 +188,7 @@ export async function fetchOrders(): Promise<Order[]> {
     itemCount: row.item_count,
     total: row.total,
     status: normalizeStatus(row.status),
+    createdAt: row.created_at,
   }));
 }
 
@@ -209,6 +215,7 @@ export async function fetchOrderById(orderId: string): Promise<Order | null> {
     itemCount: row.item_count,
     total: row.total,
     status: normalizeStatus(row.status),
+    createdAt: row.created_at,
   };
 }
 
@@ -238,7 +245,60 @@ export async function fetchActiveOrders(): Promise<Order[]> {
     itemCount: row.item_count,
     total: row.total,
     status: normalizeStatus(row.status),
+    createdAt: row.created_at,
   }));
+}
+
+/** Every order the store has ever taken, newest first — the admin ledger.
+ *  Staff see all rows via the orders_select policy; a customer's token is
+ *  scoped by RLS to their own, so this is safe to call from either side. */
+export async function fetchAllOrders(): Promise<Order[]> {
+  const { data: sessionData } = await supabase.auth.getSession();
+
+  if (!sessionData.session) {
+    const existing = await readLocalOrders();
+    return [...existing].sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
+  }
+
+  const { data, error } = await supabase
+    .from('orders')
+    .select('id, total, item_count, status, created_at')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+
+  return (data as OrderRow[]).map(row => ({
+    id: row.id,
+    date: formatDate(row.created_at),
+    itemCount: row.item_count,
+    total: row.total,
+    status: normalizeStatus(row.status),
+    createdAt: row.created_at,
+  }));
+}
+
+/** Staff cancellation. Unlike cancelOrder, this is not bounded by the customer's
+ *  cancellable window — the store can call off an order it has already packed. */
+export async function cancelOrderAsStaff(orderId: string): Promise<void> {
+  const { data: sessionData } = await supabase.auth.getSession();
+
+  if (!sessionData.session) {
+    const existing = await readLocalOrders();
+    await writeLocalOrders(
+      existing.map(o => (o.id === orderId ? { ...o, status: 'cancelled' } : o)),
+    );
+    return;
+  }
+
+  const { data, error } = await supabase
+    .from('orders')
+    .update({ status: 'cancelled' })
+    .eq('id', orderId)
+    .not('status', 'in', '("delivered","cancelled")')
+    .select('id');
+  if (error) throw error;
+  if (!data || data.length === 0) {
+    throw new Error('This order is already delivered or cancelled');
+  }
 }
 
 export async function updateOrderStatus(orderId: string, status: OrderStatus): Promise<void> {

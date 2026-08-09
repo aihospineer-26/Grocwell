@@ -1,5 +1,6 @@
 import { Category } from '../data/categories';
 import { Product } from '../data/products';
+import { fetchStockOverrides } from './inventory';
 import { supabase } from './supabase';
 
 type ProductRow = {
@@ -43,9 +44,17 @@ export async function fetchCategories(): Promise<Category[]> {
 }
 
 export async function fetchProducts(): Promise<ProductWithStock[]> {
-  const { data, error } = await supabase
-    .from('products')
-    .select('id, name, unit, price, mrp, image, category_id, description, stock');
-  if (error) throw error;
-  return (data as ProductRow[]).map(mapProduct);
+  const [result, stockOverrides] = await Promise.all([
+    supabase
+      .from('products')
+      .select('id, name, unit, price, mrp, image, category_id, description, stock'),
+    fetchStockOverrides(),
+  ]);
+  if (result.error) throw result.error;
+
+  return (result.data as ProductRow[]).map((row) => {
+    const product = mapProduct(row);
+    const override = stockOverrides[product.id];
+    return override === undefined ? product : { ...product, stock: override };
+  });
 }

@@ -35,7 +35,9 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web --port 3000",
-    "build": "expo export -p web"
+    "web:inventory": "npx cross-env EXPO_PUBLIC_APP_TARGET=inventory expo start --web --port 3001",
+    "build": "expo export -p web",
+    "build:inventory": "npx cross-env EXPO_PUBLIC_APP_TARGET=inventory expo export -p web --output-dir dist-inventory"
   },
   "private": true
 }

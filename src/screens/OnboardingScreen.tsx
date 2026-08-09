@@ -14,7 +14,12 @@ import { RootStackParamList } from '../navigation/types';
 import { useTheme } from '../state/ThemeContext';
 import { radius, spacing } from '../theme';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'Onboarding'>;
+/* onDone is supplied when onboarding is the only screen the navigator has
+   registered — there is no MainTabs to navigate to yet, so the root has to be
+   told to swap stacks. Absent when reached from the customer stack later. */
+type Props = NativeStackScreenProps<RootStackParamList, 'Onboarding'> & {
+  onDone?: () => void;
+};
 
 const SLIDES = [
   {
@@ -40,7 +45,7 @@ const SLIDES = [
   },
 ];
 
-export function OnboardingScreen({ navigation }: Props) {
+export function OnboardingScreen({ navigation, onDone }: Props) {
   const { colors } = useTheme();
   const { width: screenWidth } = useWindowDimensions();
   const [activeIndex, setActiveIndex] = useState(0);
@@ -58,6 +63,10 @@ export function OnboardingScreen({ navigation }: Props) {
 
   const finish = async () => {
     await AsyncStorage.setItem('onboarding_seen', 'true');
+    if (onDone) {
+      onDone();
+      return;
+    }
     navigation.replace('MainTabs');
   };
 

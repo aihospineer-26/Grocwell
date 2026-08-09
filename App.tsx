@@ -44,7 +44,7 @@ import { DeliveryOrdersScreen } from './src/screens/delivery/DeliveryOrdersScree
 import { AuthProvider, useAuth } from './src/state/AuthContext';
 import { CartProvider, useCart } from './src/state/CartContext';
 import { CatalogProvider } from './src/state/CatalogContext';
-import { DeliveryModeProvider, useDeliveryMode } from './src/state/DeliveryModeContext';
+import { AppModeProvider, useAppMode } from './src/state/AppModeContext';
 import { LocationProvider } from './src/state/LocationContext';
 import { SidePanelProvider } from './src/state/SidePanelContext';
 import { ThemeProvider, useTheme } from './src/state/ThemeContext';
@@ -249,7 +249,7 @@ const SKIP_AUTH_FOR_PREVIEW = __DEV__;
 
 function RootNavigator() {
   const { session, isLoading } = useAuth();
-  const { isDeliveryMode } = useDeliveryMode();
+  const { mode } = useAppMode();
   const [onboardingChecked, setOnboardingChecked] = React.useState(false);
   const [needsOnboarding, setNeedsOnboarding] = React.useState(false);
 
@@ -265,14 +265,16 @@ function RootNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
       {needsOnboarding ? (
-        <Stack.Screen name="Onboarding" component={OnboardingScreen} />
+        <Stack.Screen name="Onboarding">
+          {props => <OnboardingScreen {...props} onDone={() => setNeedsOnboarding(false)} />}
+        </Stack.Screen>
       ) : !session && !SKIP_AUTH_FOR_PREVIEW ? (
         <>
           <Stack.Screen name="Login" component={LoginScreen} />
           <Stack.Screen name="SignUp" component={SignUpScreen} />
           <Stack.Screen name="CheckEmail" component={CheckEmailScreen} />
         </>
-      ) : isDeliveryMode ? (
+      ) : mode === 'delivery' ? (
         <Stack.Screen name="DeliveryTabs" component={DeliveryTabs} />
       ) : (
         <>
@@ -319,7 +321,7 @@ function AppContent() {
   return (
     <AuthProvider>
       <UserProfileProvider>
-        <DeliveryModeProvider>
+        <AppModeProvider>
         <WishlistProvider>
         <CatalogProvider>
           <CartProvider>
@@ -335,7 +337,7 @@ function AppContent() {
           </CartProvider>
         </CatalogProvider>
         </WishlistProvider>
-        </DeliveryModeProvider>
+        </AppModeProvider>
       </UserProfileProvider>
     </AuthProvider>
   );
