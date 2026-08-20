@@ -11,6 +11,7 @@ import { InventoryTabParamList, RootStackParamList } from './src/navigation/type
 import { CheckEmailScreen } from './src/screens/CheckEmailScreen';
 import { InventoryAccountScreen } from './src/screens/inventory/InventoryAccountScreen';
 import { InventoryOrdersScreen } from './src/screens/inventory/InventoryOrdersScreen';
+import { InventoryProductsScreen } from './src/screens/inventory/InventoryProductsScreen';
 import { InventoryStockScreen } from './src/screens/inventory/InventoryStockScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { SignUpScreen } from './src/screens/SignUpScreen';
@@ -57,6 +58,18 @@ function InventoryTabs() {
           ),
           tabBarLabel: ({ focused, color }) => (
             <Text style={{ fontSize: 11, color, fontWeight: focused ? '700' : '400', marginTop: -2 }}>Orders</Text>
+          ),
+        }}
+      />
+      <InventoryTab.Screen
+        name="InventoryProducts"
+        component={InventoryProductsScreen}
+        options={{
+          tabBarIcon: ({ focused, color }) => (
+            <Ionicons name={focused ? 'pricetags' : 'pricetags-outline'} size={22} color={color} />
+          ),
+          tabBarLabel: ({ focused, color }) => (
+            <Text style={{ fontSize: 11, color, fontWeight: focused ? '700' : '400', marginTop: -2 }}>Products</Text>
           ),
         }}
       />

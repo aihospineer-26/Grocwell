@@ -15,6 +15,7 @@ export type DeliveryTabParamList = {
 
 export type InventoryTabParamList = {
   InventoryOrders: undefined;
+  InventoryProducts: undefined;
   InventoryStock: undefined;
   InventoryAccount: undefined;
 };

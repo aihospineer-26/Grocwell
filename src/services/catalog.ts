@@ -1,6 +1,6 @@
 import { Category } from '../data/categories';
 import { Product } from '../data/products';
-import { fetchStockOverrides } from './inventory';
+import { fetchProductOverlay, fetchStockOverrides } from './inventory';
 import { supabase } from './supabase';
 
 type ProductRow = {
@@ -44,17 +44,36 @@ export async function fetchCategories(): Promise<Category[]> {
 }
 
 export async function fetchProducts(): Promise<ProductWithStock[]> {
-  const [result, stockOverrides] = await Promise.all([
+  const [result, stockOverrides, productOverlay] = await Promise.all([
     supabase
       .from('products')
       .select('id, name, unit, price, mrp, image, category_id, description, stock'),
     fetchStockOverrides(),
+    fetchProductOverlay(),
   ]);
   if (result.error) throw result.error;
 
-  return (result.data as ProductRow[]).map((row) => {
-    const product = mapProduct(row);
-    const override = stockOverrides[product.id];
-    return override === undefined ? product : { ...product, stock: override };
-  });
+  const deletedIds = new Set(productOverlay.deletedIds);
+  const withStock = (id: string, product: Product): ProductWithStock => {
+    const override = stockOverrides[id];
+    return { ...product, stock: override === undefined ? 0 : override };
+  };
+
+  const base = (result.data as ProductRow[])
+    .filter((row) => !deletedIds.has(row.id))
+    .map((row) => {
+      const product = mapProduct(row);
+      const edit = productOverlay.edits[product.id];
+      const stockOverride = stockOverrides[product.id];
+      const merged = edit ? { ...product, ...edit } : product;
+      return stockOverride === undefined ? merged : { ...merged, stock: stockOverride };
+    });
+
+  // Locally created products have no server row to fetch stock from —
+  // fall back to 0 rather than the undefined that withStock would otherwise need.
+  const added = productOverlay.added
+    .filter((p) => !deletedIds.has(p.id))
+    .map((p) => withStock(p.id, p));
+
+  return [...added, ...base];
 }
